@@ -1,0 +1,67 @@
+# Codemagic CI for Presly.  https://docs.codemagic.io/yaml-quick-start/building-a-native-android-app/
+#
+#   presly-debug    installable debug APK on every push and pull request.
+#
+# Machine: mac_mini_m2. Codemagic's own log paths (/Users/builder/...) showed this account builds on a Mac mini M2, and
+# Android builds work fine there. If your plan offers Linux, you can switch instance_type to linux_x2.
+#   presly-release  APK signed with YOUR key. Start it by hand (Start new build -> pick this workflow).
+#
+# One-time setup for presly-release (Codemagic website):
+#   Teams -> your account -> Code signing identities -> Android keystores -> Add keystore.
+#   Upload your .jks and give it the reference name:  presly_keystore   (SETUP.md shows how to make the key).
+#   Codemagic then provides CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS and CM_KEY_PASSWORD,
+#   which app/build.gradle.kts reads.
+
+workflows:
+  presly-debug:
+    name: Presly debug APK
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      java: 17
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: '*'
+          include: true
+          source: true
+      cancel_previous_builds: true
+    scripts:
+      - name: Set Gradle wrapper permission
+        script: chmod +x gradlew
+      - name: Tell Gradle where the Android SDK is
+        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
+      - name: Build debug APK
+        script: ./gradlew assembleDebug --no-daemon --stacktrace
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+
+  presly-release:
+    name: Presly signed release
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      java: 17
+      android_signing:
+        - presly_keystore
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+    scripts:
+      - name: Set Gradle wrapper permission
+        script: chmod +x gradlew
+      - name: Tell Gradle where the Android SDK is
+        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
+      - name: Build signed release APK
+        script: ./gradlew assembleRelease --no-daemon --stacktrace
+    artifacts:
+      - app/build/outputs/apk/release/*.apk
+      - app/build/outputs/mapping/release/mapping.txt
+      

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: system splash screen with the Presly mark on brand navy. -->
+    <style name="Theme.Presly" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/presly_navy</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/presly_splash_mark</item>
+    </style>
+</resources>
