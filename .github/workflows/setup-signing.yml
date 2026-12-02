@@ -1,0 +1,74 @@
+name: Presly Signing Key Setup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: presly-signing-key-setup
+  cancel-in-progress: false
+
+jobs:
+  generate-signing-key:
+    name: Generate and save Android signing key
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Generate signing key and save repository secrets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PRESLY_BOOTSTRAP_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          set +x
+
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::error::PRESLY_BOOTSTRAP_TOKEN is missing. Add it in repository Actions secrets and run this workflow again."
+            exit 1
+          fi
+
+          # Never replace an existing signing identity. Replacing it would prevent
+          # future updates from being installed over builds signed with the old key.
+          existing="$(gh secret list --repo "$GH_REPO" --json name --jq '.[].name')"
+          for name in PRESLY_KEYSTORE_BASE64 PRESLY_KEYSTORE_PASSWORD PRESLY_KEY_ALIAS PRESLY_KEY_PASSWORD; do
+            if grep -Fxq "$name" <<< "$existing"; then
+              echo "::error::Signing secret $name already exists. Refusing to generate a different key."
+              exit 1
+            fi
+          done
+
+          KEYSTORE_PATH="$RUNNER_TEMP/presly-release.jks"
+          STORE_PASSWORD="$(openssl rand -hex 32)"
+          KEY_PASSWORD="$(openssl rand -hex 32)"
+          KEY_ALIAS="presly"
+
+          keytool -genkeypair \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA \
+            -keysize 4096 \
+            -validity 10000 \
+            -keystore "$KEYSTORE_PATH" \
+            -storetype JKS \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -dname "CN=Presly Release, OU=Android, O=Sandipeyy, L=Unknown, ST=Unknown, C=NP" \
+            -noprompt
+
+          KEYSTORE_BASE64="$(base64 -w 0 "$KEYSTORE_PATH")"
+
+          printf '%s' "$KEYSTORE_BASE64" | gh secret set PRESLY_KEYSTORE_BASE64 --repo "$GH_REPO"
+          printf '%s' "$STORE_PASSWORD" | gh secret set PRESLY_KEYSTORE_PASSWORD --repo "$GH_REPO"
+          printf '%s' "$KEY_ALIAS" | gh secret set PRESLY_KEY_ALIAS --repo "$GH_REPO"
+          printf '%s' "$KEY_PASSWORD" | gh secret set PRESLY_KEY_PASSWORD --repo "$GH_REPO"
+
+          # Remove the one-time PAT from repository secrets after all four
+          # permanent signing secrets have been saved successfully.
+          gh secret delete PRESLY_BOOTSTRAP_TOKEN --repo "$GH_REPO"
+
+          rm -f "$KEYSTORE_PATH"
+          echo "Signing key generated and all four repository secrets saved."
+          echo "The temporary bootstrap token secret has been deleted."
