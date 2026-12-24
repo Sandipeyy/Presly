@@ -15,7 +15,7 @@ interface RawgGame {
 }
 
 interface RawgResponse {
-  results?: RawgGame[];
+  results?: Array<RawgGame | null>;
 }
 
 interface PreslyGame {
@@ -42,7 +42,7 @@ const PLATFORM_PRIORITY: Record<string, number> = {
 };
 
 function toPreslyPlatform(
-  platforms: RawgPlatform[] | null | undefined
+  platforms: Array<RawgPlatform | null> | null | undefined
 ): { label: string; priority: number } | null {
   const supported = (platforms ?? [])
     .map((entry) => {
@@ -76,7 +76,7 @@ function toArtworkUrl(value: string | null | undefined): string | null {
   }
 }
 
-function toPreslyGames(results: RawgGame[]): PreslyGame[] {
+function toPreslyGames(results: Array<RawgGame | null>): PreslyGame[] {
   const selectedGames = new Map<string, { game: PreslyGame; priority: number }>();
 
   for (const game of results) {
@@ -106,7 +106,7 @@ function toPreslyGames(results: RawgGame[]): PreslyGame[] {
   return Array.from(selectedGames.values(), ({ game }) => game);
 }
 
-async function fetchRawgGames(apiKey: string, ordering: string): Promise<RawgGame[]> {
+async function fetchRawgGames(apiKey: string, ordering: string): Promise<Array<RawgGame | null>> {
   const rawgUrl = new URL("https://api.rawg.io/api/games");
   rawgUrl.searchParams.set("key", apiKey);
   rawgUrl.searchParams.set("parent_platforms", "2,3,7");
