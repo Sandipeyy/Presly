@@ -18,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sandip.presly.domain.model.user.User
@@ -27,6 +28,8 @@ import com.sandip.presly.feature_profile.ui.component.ProfileNetworkError
 import com.sandip.presly.preference.Prefs
 import com.sandip.presly.resources.R
 import com.sandip.presly.ui.components.BackButton
+import com.sandip.presly.ui.components.shimmer.AnimatedShimmer
+import com.sandip.presly.ui.components.shimmer.ShimmerProfileCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -70,9 +70,9 @@ fun LoginScreen(
                     ) {
                         DiscordLoginWebView { token ->
                             Prefs[TOKEN] = token
-                            uiState = LoginUiState.OnLoginCompleted
                             scope.launch {
                                 modalBottomSheetState.hide()
+                                uiState = LoginUiState.OnLoginCompleted
                                 getUserInfo(token) {
                                     onCompleted()
                                 }
