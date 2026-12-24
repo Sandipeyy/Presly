@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +78,10 @@ fun AppsRPC(
     var serviceEnabled by remember { mutableStateOf(AppUtils.appDetectionRunning()) }
     var searchText by remember { mutableStateOf("") }
     var isSearchBarVisible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(hasUsageAccess) {
+        serviceEnabled = AppUtils.appDetectionRunning()
+    }
 
     Scaffold(
         modifier = Modifier

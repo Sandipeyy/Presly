@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,6 +88,10 @@ fun ExperimentalRpcScreen(
 ) {
     val context = LocalContext.current
     var experimentalRpcRunning by remember { mutableStateOf(AppUtils.experimentalRpcRunning()) }
+
+    LaunchedEffect(hasUsageAccess, hasNotificationAccess) {
+        experimentalRpcRunning = AppUtils.experimentalRpcRunning()
+    }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState(),
         canScroll = { true }

@@ -380,9 +380,12 @@ fun RpcSettings(onBackPressed: () -> Boolean) {
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        if (customActivityType.toInt() in 0..5) {
-                            Prefs[Prefs.CUSTOM_ACTIVITY_TYPE] = customActivityType.toInt()
+                        val activityType = customActivityType.toIntOrNull()
+                        if (activityType != null && activityType in 0..5) {
+                            Prefs[Prefs.CUSTOM_ACTIVITY_TYPE] = activityType
                             showActivityTypeDialog = false
+                        } else {
+                            Toast.makeText(context, "Choose an activity type from 0 to 5", Toast.LENGTH_SHORT).show()
                         }
                     }) {
                         Text(text = stringResource(R.string.save))
