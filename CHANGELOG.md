@@ -6,9 +6,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ### Fixed
 - Discord login now reads both JSON-quoted and raw session values instead of trimming token characters.
-- The WebView now confirms its JavaScript alert and reports when no login value was returned.
-
-### Fixed
+- The WebView confirms its JavaScript alert and reports when no login value was returned.
 - Media RPC now registers media-session callbacks on the main looper.
 - Restored the original Kizzy game catalogue API and removed the separate RAWG Worker integration.
 

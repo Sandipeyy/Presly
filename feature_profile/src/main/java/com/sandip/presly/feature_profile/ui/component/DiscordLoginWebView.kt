@@ -22,7 +22,7 @@ import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.viewinterop.AndroidView
 
-private const val TOKEN_EXTRACTION_SCRIPT = """
+private val TOKEN_EXTRACTION_SCRIPT = """
     (function() {
         var frame = document.createElement('iframe');
         document.body.appendChild(frame);
@@ -63,7 +63,6 @@ internal fun DiscordLoginWebView(
                     stopLoading()
                     if (url.endsWith("/app")) {
                         evaluateJavascript(TOKEN_EXTRACTION_SCRIPT, null)
-                        visibility = View.GONE
                     }
                     return false
                 }
