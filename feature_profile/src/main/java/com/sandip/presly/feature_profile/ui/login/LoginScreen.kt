@@ -37,6 +37,7 @@ fun LoginScreen(
     onBackPressed: () -> Unit
 ) {
     var uiState: LoginUiState by remember { mutableStateOf(LoginUiState.InitialState) }
+    var storageError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val modalBottomSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
@@ -69,7 +70,12 @@ fun LoginScreen(
                         dragHandle = { BottomSheetDefaults.DragHandle() }
                     ) {
                         DiscordLoginWebView { token ->
-                            Prefs[TOKEN] = token
+                            try {
+                                Prefs[TOKEN] = token
+                            } catch (_: Exception) {
+                                storageError = true
+                                return@DiscordLoginWebView
+                            }
                             scope.launch {
                                 modalBottomSheetState.hide()
                                 uiState = LoginUiState.OnLoginCompleted
@@ -90,6 +96,19 @@ fun LoginScreen(
                 onClick = { uiState = LoginUiState.OnLoginClicked },
                 enabled = uiState != LoginUiState.OnLoginCompleted
             )
+
+            if (storageError) {
+                AlertDialog(
+                    onDismissRequest = { storageError = false },
+                    title = { Text("Secure storage unavailable") },
+                    text = { Text("Presly could not securely save your Discord token. Your existing login data has been kept. Please restart the app and try again.") },
+                    confirmButton = {
+                        TextButton(onClick = { storageError = false }) {
+                            Text("OK")
+                        }
+                    }
+                )
+            }
         }
     }
 }

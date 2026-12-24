@@ -12,6 +12,8 @@
 
 package com.sandip.presly.preference
 
+import android.content.Context
+
 import com.sandip.presly.domain.model.release.Release
 import com.sandip.presly.domain.model.user.User
 import com.sandip.presly.preference.Prefs.isMediaAppEnabled
@@ -23,7 +25,19 @@ import kotlin.time.Duration.Companion.hours
 
 object Prefs {
     val kv = MMKV.defaultMMKV()
-    operator fun set(key: String, value: Any?) =
+    fun initializeSecureTokenStorage(context: Context) {
+        SecureTokenStorage.initialize(context, kv)
+    }
+
+    fun getSecureToken(): String = SecureTokenStorage.getToken()
+
+    fun setSecureToken(token: String) = SecureTokenStorage.setToken(token)
+
+    operator fun set(key: String, value: Any?) {
+        if (key == TOKEN) {
+            setSecureToken(value as? String ?: "")
+            return
+        }
         when (value) {
             is String? -> kv.encode(key, value)
             is Int -> kv.encode(key, value)
@@ -36,16 +50,25 @@ object Prefs {
     inline operator fun <reified T : Any> get(
         key: String,
         defaultValue: T? = null,
-    ): T = when (T::class) {
+    ): T {
+        if (key == TOKEN && T::class == String::class) {
+            return getSecureToken() as T
+        }
+        return when (T::class) {
         String::class -> kv.decodeString(key, defaultValue as String? ?: "") as T
         Int::class -> kv.decodeInt(key, defaultValue as? Int ?: -1) as T
         Boolean::class -> kv.decodeBool(key, defaultValue as? Boolean ?: false) as T
         Float::class -> kv.decodeFloat(key, defaultValue as? Float ?: -1f) as T
         Long::class -> kv.decodeLong(key, defaultValue as? Long ?: -1) as T
         else -> throw UnsupportedOperationException("Not yet implemented")
+        }
     }
 
     fun remove(key: String) {
+        if (key == TOKEN) {
+            SecureTokenStorage.removeToken()
+            return
+        }
         kv.removeValueForKey(key)
     }
 
