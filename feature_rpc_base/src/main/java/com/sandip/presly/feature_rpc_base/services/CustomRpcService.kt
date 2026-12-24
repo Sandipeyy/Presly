@@ -37,6 +37,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import java.net.URI
+import java.util.Locale
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -68,12 +70,13 @@ class CustomRpcService : Service() {
             runCatching { Json.decodeFromString<RpcConfig>(raw) }.getOrNull()
         }
 
-        if (config == null) {
+        val validatedConfig = config?.validatedForPresence()
+        if (validatedConfig == null) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
 
-        rpcData = config
+        rpcData = validatedConfig
 
         // A new start replaces the previous configuration; do not leave two
         // presence builds running against the same Discord connection.
@@ -92,7 +95,7 @@ class CustomRpcService : Service() {
 
         val notification = notificationBuilder
             .setContentTitle(getString(R.string.custom_rpc_running))
-            .setContentText(config.name)
+            .setContentText(validatedConfig.name)
             .setSmallIcon(R.drawable.ic_rpc_placeholder)
             .addAction(R.drawable.ic_rpc_placeholder, getString(R.string.exit), pendingIntent)
             .build()
@@ -115,32 +118,32 @@ class CustomRpcService : Service() {
                     Constants.NOTIFICATION_ID,
                     notificationBuilder
                         .setLargeIcon(
-                            rpcImage = config.largeImg.toRpcImage(),
+                            rpcImage = validatedConfig.largeImg.toRpcImage(),
                             context = this@CustomRpcService
                         )
                         .build()
                 )
 
                 preslyRPC.apply {
-                    setName(config.name)
-                    setDetails(config.details.ifEmpty { null })
-                    setState(config.state.ifEmpty { null })
+                    setName(validatedConfig.name)
+                    setDetails(validatedConfig.details.ifEmpty { null })
+                    setState(validatedConfig.state.ifEmpty { null })
                     setPartySize(
-                        config.partyCurrentSize.toIntOrNull(),
-                        config.partyMaxSize.toIntOrNull()
+                        validatedConfig.partyCurrentSize.toIntOrNull(),
+                        validatedConfig.partyMaxSize.toIntOrNull()
                     )
-                    setStatus(config.status.ifEmpty { "online" })
-                    setType(config.type.toIntOrNull() ?: 0)
-                    setPlatform(config.platform.ifEmpty { null })
-                    setStartTimestamps(config.timestampsStart.toLongOrNull())
-                    setStopTimestamps(config.timestampsStop.toLongOrNull())
-                    setButton1(config.button1.ifEmpty { null })
-                    setButton1URL(config.button1link.ifEmpty { null })
-                    setButton2(config.button2.ifEmpty { null })
-                    setButton2URL(config.button2link.ifEmpty { null })
-                    setLargeImage(config.largeImg.toRpcImage(), config.largeText)
-                    setSmallImage(config.smallImg.toRpcImage(), config.smallText)
-                    setStreamUrl(config.url.ifEmpty { null })
+                    setStatus(validatedConfig.status.ifEmpty { "online" })
+                    setType(validatedConfig.type.toIntOrNull() ?: 0)
+                    setPlatform(validatedConfig.platform.ifEmpty { null })
+                    setStartTimestamps(validatedConfig.timestampsStart.toLongOrNull())
+                    setStopTimestamps(validatedConfig.timestampsStop.toLongOrNull())
+                    setButton1(validatedConfig.button1.ifEmpty { null })
+                    setButton1URL(validatedConfig.button1link.ifEmpty { null })
+                    setButton2(validatedConfig.button2.ifEmpty { null })
+                    setButton2URL(validatedConfig.button2link.ifEmpty { null })
+                    setLargeImage(validatedConfig.largeImg.toRpcImage(), validatedConfig.largeText)
+                    setSmallImage(validatedConfig.smallImg.toRpcImage(), validatedConfig.smallText)
+                    setStreamUrl(validatedConfig.url.ifEmpty { null })
                     build()
                 }
 
@@ -159,6 +162,54 @@ class CustomRpcService : Service() {
         }
 
         return START_NOT_STICKY
+    }
+
+
+    private fun RpcConfig.validatedForPresence(): RpcConfig? {
+        val activityName = name.trim().take(128)
+        if (activityName.isBlank()) return null
+
+        val currentParty = partyCurrentSize.toIntOrNull()
+        val maximumParty = partyMaxSize.toIntOrNull()
+        val hasValidParty = currentParty != null && maximumParty != null &&
+            currentParty > 0 && maximumParty > 0 && currentParty <= maximumParty
+
+        return copy(
+            name = activityName,
+            details = details.trim().take(128),
+            state = state.trim().take(128),
+            status = status.trim().lowercase(Locale.ROOT)
+                .takeIf { it in setOf("online", "idle", "dnd", "invisible") } ?: "online",
+            type = type.toIntOrNull()?.takeIf { it in 0..5 }?.toString() ?: "0",
+            platform = platform.trim().take(128),
+            timestampsStart = timestampsStart.toLongOrNull()?.takeIf { it > 0L }?.toString().orEmpty(),
+            timestampsStop = timestampsStop.toLongOrNull()?.takeIf { it > 0L }?.toString().orEmpty(),
+            partyCurrentSize = if (hasValidParty) currentParty.toString() else "",
+            partyMaxSize = if (hasValidParty) maximumParty.toString() else "",
+            button1 = button1.trim().take(32),
+            button1link = button1link.safeWebUrl().orEmpty().takeIf { button1.isNotBlank() }.orEmpty(),
+            button2 = button2.trim().take(32),
+            button2link = button2link.safeWebUrl().orEmpty().takeIf { button2.isNotBlank() }.orEmpty(),
+            largeText = largeText.trim().take(128),
+            smallText = smallText.trim().take(128),
+            url = url.safeStreamingUrl().orEmpty()
+        )
+    }
+
+    private fun String.safeWebUrl(): String? {
+        val value = trim()
+        if (value.isBlank()) return null
+        val uri = runCatching { URI(value) }.getOrNull() ?: return null
+        val scheme = uri.scheme?.lowercase(Locale.ROOT)
+        if (scheme !in setOf("http", "https") || uri.host.isNullOrBlank()) return null
+        return uri.toASCIIString()
+    }
+
+    private fun String.safeStreamingUrl(): String? {
+        val safeUrl = safeWebUrl() ?: return null
+        val host = URI(safeUrl).host.lowercase(Locale.ROOT)
+        val supported = listOf("twitch.tv", "youtube.com", "youtu.be")
+        return safeUrl.takeIf { supported.any { domain -> host == domain || host.endsWith(".$domain") } }
     }
 
     private fun acquireWakeLock() {
