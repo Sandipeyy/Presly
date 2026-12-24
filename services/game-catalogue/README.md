@@ -24,7 +24,7 @@ The worker keeps the Android response shape unchanged. It returns one supported 
 
 Game metadata and artwork URLs come from the RAWG API. The API key is a Cloudflare Worker secret; it must never be added to the Android app or committed to this repository.
 
-The console catalogue screen includes a clickable RAWG attribution link. Keep it visible whenever RAWG data or artwork is used. The Worker is deployed at `https://presly.977senpai.workers.dev`, and its `/games` endpoint has been verified to return game records. The Android app still uses its existing game API until its games-only base URL is switched and verified. Review RAWG's current API terms before public use:
+The console catalogue screen includes a clickable RAWG attribution link. Keep it visible whenever RAWG data or artwork is used. The Worker is deployed at `https://presly.977senpai.workers.dev`, and Android uses it for game catalogue requests. Other shared API routes continue to use the existing Kizzy service. Review RAWG's current API terms before public use:
 
 - https://rawg.io/apidocs
 - https://rawg.io/tos_api
@@ -57,4 +57,4 @@ Check the deployment with `/health`, then `/games`.
 
 Successful catalogue responses are cached for six hours at the Cloudflare edge. The worker starts with one 40-game page for each of two feeds: one ordered by when RAWG added the record and one ordered by release date. It requests page two for a feed only when that feed’s first page is full. A refresh therefore uses two requests normally and at most four when both feeds have another full page. The combined results are deduplicated before they reach Android. The six-hour cache reduces repeat requests, although Cloudflare edge caches are location-specific and do not guarantee a single global refresh.
 
-The Android app must continue using the existing Kizzy API base URL for unrelated routes such as `/image`, `/upload`, `/user`, and `/contributors`. When the worker is deployed, configure a separate games-only base URL; do not replace the shared `BASE_URL`.
+The Android app uses a separate games-only base URL for this Worker. Keep the shared Kizzy API base URL for unrelated routes such as `/image`, `/upload`, `/user`, and `/contributors`; do not replace the shared `BASE_URL`.

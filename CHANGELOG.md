@@ -5,6 +5,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 ## Unreleased
 
 ### Added
+- Added regression coverage for every supported RAWG console slug and its Android response label.
 - Added a root API endpoint with service status, provider, and route information.
 - Added a clickable RAWG attribution to the console game catalogue screen in preparation for the new data source.
 - Added an update prompt and notification when a newer release is available.
@@ -15,6 +16,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Game catalogue requests now report HTTP and decoding failures instead of treating them as an empty catalogue, and cancelled requests remain cancelled.
 - Retrying the game catalogue cancels the previous request and replaces results rather than duplicating entries.
 - Routed Android game catalogue requests to the Presly Worker while keeping shared API requests on the existing Kizzy service.
+- Updated the Worker README to reflect the current Android API routing.
 - Matched the game catalogue Worker's Wrangler name to the deployed `presly` service.
 - Game artwork now falls back to RAWG’s additional background image when the primary image is missing or invalid, without making extra API requests.
 - The game catalogue fetches a second RAWG page only when a first page is full, expanding coverage while keeping normal refreshes to two provider requests and capping them at four.

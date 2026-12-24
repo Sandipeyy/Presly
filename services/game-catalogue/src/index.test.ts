@@ -142,6 +142,46 @@ describe("game catalogue worker", () => {
     ]);
   });
 
+  it("keeps every supported RAWG console slug mapped to an Android platform label", async () => {
+    const cases = [
+      ["PlayStation 5 hyphenated", "playstation-5", "playstation-5"],
+      ["PlayStation 5 compact", "playstation5", "playstation-5"],
+      ["Xbox Series X", "xbox-series-x", "xbox"],
+      ["Xbox Series S", "xbox-series-s", "xbox"],
+      ["Nintendo Switch", "nintendo-switch", "nintendo-switch"],
+      ["PlayStation 4 hyphenated", "playstation-4", "playstation-4"],
+      ["PlayStation 4 compact", "playstation4", "playstation-4"],
+      ["Xbox One", "xbox-one", "xbox"],
+      ["Nintendo 3DS", "nintendo-3ds", "nintendo-3ds"],
+      ["Wii U", "wii-u", "wii-u"],
+      ["PlayStation 3", "playstation3", "playstation-3"],
+      ["Xbox 360", "xbox360", "xbox-360"],
+      ["Wii", "wii", "wii"],
+      ["Nintendo DS", "nintendo-ds", "nintendo-ds"],
+      ["PlayStation 2", "playstation2", "playstation-2"],
+      ["PSP", "psp", "psp"],
+      ["PlayStation Vita", "vita", "playstation-vita"],
+      ["GameCube", "gamecube", "gamecube"],
+      ["Game Boy Advance", "game-boy-advance", "game-boy-advance"],
+      ["Original Xbox", "xbox", "xbox"],
+    ] as const;
+    const results = cases.map(([name, slug]) => ({
+      name,
+      platforms: [{ platform: { slug } }],
+    }));
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(rawgResponse(results))
+      .mockResolvedValueOnce(rawgResponse([]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    const games = await response.json() as Array<{ title: string; label: string }>;
+
+    expect(response.status).toBe(200);
+    expect(games).toEqual(cases.map(([title, , label]) => ({ title, label })));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("includes supported legacy consoles with distinct platform labels", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(rawgResponse([
