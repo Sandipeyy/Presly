@@ -40,7 +40,9 @@ const PLATFORM_PRIORITY: Record<string, number> = {
   "wii-u": 8,
 };
 
-function toPreslyLabel(platforms: RawgPlatform[] | null | undefined): string | null {
+function toPreslyPlatform(
+  platforms: RawgPlatform[] | null | undefined
+): { label: string; priority: number } | null {
   const supported = (platforms ?? [])
     .map((entry) => entry.platform?.slug?.toLowerCase())
     .filter((slug): slug is string => Boolean(slug && slug in PLATFORM_PRIORITY))
@@ -49,12 +51,14 @@ function toPreslyLabel(platforms: RawgPlatform[] | null | undefined): string | n
   const selected = supported[0];
   if (!selected) return null;
 
+  let label = selected;
   if (selected === "xbox-series-x" || selected === "xbox-series-s" || selected === "xbox-one") {
-    return "xbox";
+    label = "xbox";
+  } else if (selected === "wii-u") {
+    label = "wii";
   }
 
-  if (selected === "wii-u") return "wii";
-  return selected;
+  return { label, priority: PLATFORM_PRIORITY[selected] };
 }
 
 function toArtworkUrl(value: string | null | undefined): string | null {
@@ -69,25 +73,29 @@ function toArtworkUrl(value: string | null | undefined): string | null {
 }
 
 function toPreslyGames(results: RawgGame[]): PreslyGame[] {
-  const seenTitles = new Set<string>();
-  const games: PreslyGame[] = [];
+  const selectedGames = new Map<string, { game: PreslyGame; priority: number }>();
 
   for (const game of results) {
     const title = game.name?.trim().replace(/\s+/g, " ");
-    const label = toPreslyLabel(game.platforms);
+    const platform = toPreslyPlatform(game.platforms);
     const titleKey = title?.normalize("NFKC").toLowerCase();
 
-    if (!title || !label || !titleKey || seenTitles.has(titleKey)) continue;
-    seenTitles.add(titleKey);
+    if (!title || !platform || !titleKey) continue;
 
-    games.push({
-      label,
-      link: toArtworkUrl(game.background_image),
-      title,
+    const current = selectedGames.get(titleKey);
+    if (current && current.priority <= platform.priority) continue;
+
+    selectedGames.set(titleKey, {
+      priority: platform.priority,
+      game: {
+        label: platform.label,
+        link: toArtworkUrl(game.background_image),
+        title,
+      },
     });
   }
 
-  return games;
+  return Array.from(selectedGames.values(), ({ game }) => game);
 }
 
 function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
