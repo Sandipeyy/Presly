@@ -11,7 +11,7 @@ interface RawgPlatform {
 interface RawgGame {
   name?: string;
   background_image?: string | null;
-  platforms?: RawgPlatform[] | null;
+  platforms?: Array<RawgPlatform | null> | null;
 }
 
 interface RawgResponse {
@@ -44,8 +44,8 @@ function toPreslyPlatform(
   platforms: RawgPlatform[] | null | undefined
 ): { label: string; priority: number } | null {
   const supported = (platforms ?? [])
-    .map((entry) => entry.platform?.slug?.toLowerCase())
-    .filter((slug): slug is string => Boolean(slug && slug in PLATFORM_PRIORITY))
+    .map((entry) => entry?.platform?.slug?.toLowerCase())
+    .filter((slug): slug is string => Boolean(slug && Object.hasOwn(PLATFORM_PRIORITY, slug)))
     .sort((a, b) => PLATFORM_PRIORITY[a] - PLATFORM_PRIORITY[b]);
 
   const selected = supported[0];
@@ -76,6 +76,8 @@ function toPreslyGames(results: RawgGame[]): PreslyGame[] {
   const selectedGames = new Map<string, { game: PreslyGame; priority: number }>();
 
   for (const game of results) {
+    if (!game || typeof game !== "object") continue;
+
     const title = game.name?.trim().replace(/\s+/g, " ");
     const platform = toPreslyPlatform(game.platforms);
     const titleKey = title?.normalize("NFKC").toLowerCase();
