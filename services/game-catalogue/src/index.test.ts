@@ -105,6 +105,7 @@ describe("game catalogue worker", () => {
     for (const [url] of fetchMock.mock.calls) {
       const parsed = new URL(String(url));
       expect(parsed.searchParams.get("page_size")).toBe("40");
+      expect(parsed.searchParams.get("page")).toBe("1");
       expect(parsed.searchParams.get("parent_platforms")).toBe("2,3,7");
     }
   });
