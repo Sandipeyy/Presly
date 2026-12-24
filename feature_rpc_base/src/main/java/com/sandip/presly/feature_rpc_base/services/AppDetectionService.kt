@@ -78,15 +78,19 @@ class AppDetectionService : Service() {
     private var usingFallback = false
     override fun onBind(intent: Intent): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == Constants.ACTION_STOP_SERVICE) {
-            stopSelf()
-        } else if (intent?.action == Constants.ACTION_RESTART_SERVICE) {
-            stopSelf()
-            startService(Intent(this, AppDetectionService::class.java))
-        } else {
-            handleAppDetection()
+        when (intent?.action) {
+            Constants.ACTION_STOP_SERVICE -> {
+                stopSelf(startId)
+                return START_NOT_STICKY
+            }
+            Constants.ACTION_RESTART_SERVICE -> {
+                // Reinitialize the current instance; stopping and immediately
+                // starting the same service can race with Android's teardown.
+                handleAppDetection()
+            }
+            else -> handleAppDetection()
         }
-        return super.onStartCommand(intent, flags, startId)
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
@@ -123,6 +127,8 @@ class AppDetectionService : Service() {
         lastHandledKey = ""
         foregroundPackage = null
         lastEventTime = System.currentTimeMillis() - INITIAL_LOOKBACK_MS
+        quietPasses = 0
+        usingFallback = false
         if (!hasUsageAccess()) {
             logger.e(
                 "AppDetection",

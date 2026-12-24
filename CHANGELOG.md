@@ -19,6 +19,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Gateway heartbeat intervals are validated, and the live connection test now skips cleanly without a test token.
 - Presence buttons and party details now use the current activity settings.
 - App detection handles polling errors and revoked Usage Access permission.
+- App detection restarts in place and resets fallback state on each run.
 
 ### Fixed
 - Release builds no longer fall back to the debug signing key.
