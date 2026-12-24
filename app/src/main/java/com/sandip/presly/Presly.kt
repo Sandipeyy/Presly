@@ -121,6 +121,7 @@ internal fun ComponentActivity.Presly(
                 val notificationPermissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission()
                 ) { granted ->
+                    Prefs[Prefs.UPDATE_NOTIFICATION_PERMISSION_REQUESTED] = true
                     if (granted) {
                         pendingNotificationRelease.value?.let { update ->
                             postUpdateNotification(this@Presly, update)
@@ -146,7 +147,9 @@ internal fun ComponentActivity.Presly(
 
                         if (canPost) {
                             postUpdateNotification(this@Presly, latest)
-                        } else {
+                        } else if (!Prefs[Prefs.UPDATE_NOTIFICATION_PERMISSION_REQUESTED, false]) {
+                            // Ask once; repeatedly prompting on every app launch is disruptive.
+                            Prefs[Prefs.UPDATE_NOTIFICATION_PERMISSION_REQUESTED] = true
                             pendingNotificationRelease.value = latest
                             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }

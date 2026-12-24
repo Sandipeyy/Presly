@@ -207,6 +207,7 @@ object Prefs {
 
     const val LATEST_RELEASE = "latest_release"
     const val LAST_NOTIFIED_RELEASE = "last_notified_release"
+    const val UPDATE_NOTIFICATION_PERMISSION_REQUESTED = "update_notification_permission_requested"
 
     // Last Deleted Time of Saved Images
     const val LAST_DELETED = "last_deleted"

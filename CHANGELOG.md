@@ -25,6 +25,8 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Release builds no longer fall back to the debug signing key.
 - Version comparison handles multi-digit and prerelease versions.
 - Update checks use the latest release information.
+- Update checks cancel older requests cleanly, and notification permission is requested only once.
+- Release tags are checked against the APK's configured app version before building.
 - Discord session tokens use encrypted local storage, with the old value kept if migration fails.
 
 ### Notes

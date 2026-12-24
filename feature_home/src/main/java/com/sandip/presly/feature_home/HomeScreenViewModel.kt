@@ -19,6 +19,7 @@ import com.sandip.presly.domain.model.Resource
 import com.sandip.presly.domain.model.release.Release
 import com.sandip.presly.domain.use_case.check_for_update.CheckForUpdateUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -33,9 +34,11 @@ class HomeScreenViewModel @Inject constructor(
         HomeScreenState.Loading
     )
     val aboutScreenState: StateFlow<HomeScreenState> = _aboutScreenState
+    private var updateCheckJob: Job? = null
 
     fun getLatestUpdate() {
-        checkForUpdateUseCase().onEach { result ->
+        updateCheckJob?.cancel()
+        updateCheckJob = checkForUpdateUseCase().onEach { result ->
             when(result){
                 is Resource.Success -> {
                     _aboutScreenState.value =
