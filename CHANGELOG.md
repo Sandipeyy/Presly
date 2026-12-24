@@ -5,22 +5,22 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 ## Unreleased
 
 ### Added
-- Added a release update prompt and notification.
-- Added coverage for version comparison and gateway reconnect rules.
+- Added an update prompt and notification when a newer release is available.
+- Added tests for version comparison and gateway reconnect rules.
 
 ### Improved
-- Custom RPC starts now replace an in-progress start instead of allowing overlapping presence builds.
-- Custom RPC handles missing or invalid configuration without leaving a foreground service running.
-- Wake locks used by Custom RPC now have a timeout and are renewed only while the service is active.
+- Custom RPC handles repeated starts and invalid configuration more safely.
+- Wake locks are time-limited while Custom RPC is active.
 - Discord connection status and shutdown handling are more reliable.
-- App detection recovers from individual polling errors and responds to Usage Access being revoked.
+- Presence buttons and party details now use the current activity settings.
+- App detection handles polling errors and revoked Usage Access permission.
 
 ### Fixed
 - Release builds no longer fall back to the debug signing key.
-- Version comparison handles multi-digit components and prerelease versions correctly.
-- Freshly fetched release information is used when checking for app updates.
-- Discord session tokens are migrated to encrypted local storage without discarding the old value if migration fails.
+- Version comparison handles multi-digit and prerelease versions.
+- Update checks use the latest release information.
+- Discord session tokens use encrypted local storage, with the old value kept if migration fails.
 
 ### Notes
-- The app version remains 1.0 (version code 1).
-- Android builds and device testing have not yet been run for these changes.
+- Current app version: 1.0 (version code 1).
+- Android build and device testing are still pending.

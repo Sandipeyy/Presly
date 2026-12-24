@@ -49,8 +49,16 @@ class PreslyRPC(
     private var stopTimestamps: Long? = null
     private var type: Int = 0
     private var platform: String? = null
-    private var buttons = ArrayList<String>()
-    private var buttonUrl = ArrayList<String>()
+    private var button1Text: String? = null
+    private var button2Text: String? = null
+    private var button1Url: String? = null
+    private var button2Url: String? = null
+
+    private fun configuredButtons(): List<Pair<String, String?>> =
+        listOfNotNull(
+            button1Text?.takeIf { it.isNotBlank() }?.let { it to button1Url?.takeIf(String::isNotBlank) },
+            button2Text?.takeIf { it.isNotBlank() }?.let { it to button2Url?.takeIf(String::isNotBlank) }
+        )
     private var url: String? = null
 
     fun closeRPC() {
@@ -117,11 +125,10 @@ class PreslyRPC(
      * @return
      */
     fun setPartySize(current: Int?, max: Int?): PreslyRPC {
-        if (current != null && max != null) {
-            this.party = Party(
-                id = "presly",
-                size = arrayOf(current, max)
-            )
+        this.party = if (current != null && max != null) {
+            Party(id = "presly", size = arrayOf(current, max))
+        } else {
+            null
         }
         return this
     }
@@ -219,7 +226,7 @@ class PreslyRPC(
      * @return
      */
     fun setButton1(button1_Text: String?): PreslyRPC {
-        button1_Text?.let { buttons.add(it) }
+        button1Text = button1_Text
         return this
     }
 
@@ -229,7 +236,7 @@ class PreslyRPC(
      * @return
      */
     fun setButton2(button2_text: String?): PreslyRPC {
-        button2_text?.let { buttons.add(it) }
+        button2Text = button2_text
         return this
     }
 
@@ -239,7 +246,7 @@ class PreslyRPC(
      * @return
      */
     fun setButton1URL(url: String?): PreslyRPC {
-        url?.let { buttonUrl.add(it) }
+        button1Url = url
         return this
     }
 
@@ -249,7 +256,7 @@ class PreslyRPC(
      * @return
      */
     fun setButton2URL(url: String?): PreslyRPC {
-        url?.let { buttonUrl.add(it) }
+        button2Url = url
         return this
     }
     /**
@@ -294,6 +301,7 @@ class PreslyRPC(
     }
 
     suspend fun build() {
+        val buttonEntries = configuredButtons()
         presence = Presence(
             activities = listOf(
                 Activity(
@@ -313,8 +321,9 @@ class PreslyRPC(
                         largeText = largeText?.sanitize(),
                         smallText = smallText?.sanitize()
                     ).takeIf { largeImage != null || smallImage != null },
-                    buttons = buttons.takeIf { buttons.size > 0 },
-                    metadata = Metadata(buttonUrls = buttonUrl).takeIf { buttonUrl.size > 0 },
+                    buttons = buttonEntries.map { it.first }.takeIf { it.isNotEmpty() },
+                    metadata = Metadata(buttonUrls = buttonEntries.map { it.second })
+                        .takeIf { buttonEntries.any { entry -> entry.second != null } },
                     applicationId = applicationIdNumber.takeIf { it.isNotEmpty() } ?: Constants.APPLICATION_ID,
                     url = url
                 )
@@ -340,8 +349,12 @@ class PreslyRPC(
         var time = Timestamps(start = startTimestamps)
         if (commonRpc.time != null)
             Timestamps(end = commonRpc.time.end, start = commonRpc.time.start).also { time = it }
-        if (commonRpc.partyCurrentSize != null && commonRpc.partyMaxSize != null)
-            Party(id = "presly", size = arrayOf(commonRpc.partyCurrentSize, commonRpc.partyMaxSize)).also { party = it }
+        val commonParty = if (commonRpc.partyCurrentSize != null && commonRpc.partyMaxSize != null) {
+            Party(id = "presly", size = arrayOf(commonRpc.partyCurrentSize, commonRpc.partyMaxSize))
+        } else {
+            null
+        }
+        val buttonEntries = configuredButtons()
         discordWebSocket.sendActivity(
             Presence(
                 activities = listOf(
@@ -358,9 +371,10 @@ class PreslyRPC(
                                 largeText = commonRpc.largeText?.sanitize(),
                                 smallText = commonRpc.smallText?.sanitize()
                             ).takeIf { commonRpc.largeImage != null || commonRpc.smallImage != null },
-                        party = party.takeIf { party != null },
-                        buttons = buttons.takeIf { buttons.size > 0 },
-                        metadata = Metadata(buttonUrls = buttonUrl).takeIf { buttonUrl.size > 0 },
+                        party = commonParty,
+                        buttons = buttonEntries.map { it.first }.takeIf { it.isNotEmpty() },
+                        metadata = Metadata(buttonUrls = buttonEntries.map { it.second })
+                            .takeIf { buttonEntries.any { entry -> entry.second != null } },
                         applicationId = applicationIdNumber.takeIf { it.isNotEmpty() } ?: Constants.APPLICATION_ID
 
                     )
