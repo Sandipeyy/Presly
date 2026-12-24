@@ -12,8 +12,6 @@
 
 package com.sandip.presly.feature_profile.ui.component
 
-private const val SPECIAL_BUTTON_URL = "https://sandipgg.is-a.dev/"
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +49,8 @@ import com.sandip.presly.ui.theme.DISCORD_BLURPLE
 import kotlinx.coroutines.delay
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+
+private const val SPECIAL_BUTTON_URL = "https://sandipgg.is-a.dev/"
 
 @Composable
 fun ActivityRow(

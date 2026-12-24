@@ -4,6 +4,9 @@ Notable changes to Presly are documented here. Unreleased work is grouped by the
 
 ## 1.4 (Unreleased)
 
+### Fixed
+- Corrected the Special Button URL constant placement so Kotlin imports remain at the top of the file.
+
 ### Changed
 - Updated the profile's Special Button destination to https://sandipgg.is-a.dev/.
 
