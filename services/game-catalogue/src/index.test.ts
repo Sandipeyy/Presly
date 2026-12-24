@@ -109,6 +109,30 @@ describe("game catalogue worker", () => {
     }
   });
 
+  it("includes supported legacy consoles with distinct platform labels", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(rawgResponse([
+        { name: "PlayStation 3 Game", platforms: [{ platform: { slug: "playstation3" } }] },
+        { name: "Xbox 360 Game", platforms: [{ platform: { slug: "xbox360" } }] },
+        { name: "Wii Game", platforms: [{ platform: { slug: "wii" } }] },
+        { name: "Wii U Game", platforms: [{ platform: { slug: "wii-u" } }] },
+        { name: "Nintendo DS Game", platforms: [{ platform: { slug: "nintendo-ds" } }] },
+        { name: "PlayStation 2 Game", platforms: [{ platform: { slug: "playstation2" } }] },
+      ]))
+      .mockResolvedValueOnce(rawgResponse([]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    await expect(response.json()).resolves.toEqual([
+      { label: "playstation-3", link: null, title: "PlayStation 3 Game" },
+      { label: "xbox-360", link: null, title: "Xbox 360 Game" },
+      { label: "wii", link: null, title: "Wii Game" },
+      { label: "wii-u", link: null, title: "Wii U Game" },
+      { label: "nintendo-ds", link: null, title: "Nintendo DS Game" },
+      { label: "playstation-2", link: null, title: "PlayStation 2 Game" },
+    ]);
+  });
+
   it("removes duplicate titles regardless of RAWG slug or letter case", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
       {
