@@ -15,7 +15,7 @@ package com.sandip.presly.feature_rpc_base.services
 import android.app.*
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -91,10 +91,10 @@ class MediaRpcService : Service() {
             .addAction(R.drawable.ic_media_rpc, getString(R.string.exit), pendingIntent)
             .setContentText(getString(R.string.idling_notification))
             .build()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(Constants.NOTIFICATION_ID, notification)
         } else {
-            startForeground(Constants.NOTIFICATION_ID, notification, FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            startForeground(Constants.NOTIFICATION_ID, notification, FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         }
 
         try {

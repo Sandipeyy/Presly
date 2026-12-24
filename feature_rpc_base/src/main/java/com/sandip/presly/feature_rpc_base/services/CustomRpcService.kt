@@ -17,7 +17,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
-import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -102,13 +102,13 @@ class CustomRpcService : Service() {
             .addAction(R.drawable.ic_rpc_placeholder, getString(R.string.exit), pendingIntent)
             .build()
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(Constants.NOTIFICATION_ID, notification)
         } else {
             startForeground(
                 Constants.NOTIFICATION_ID,
                 notification,
-                FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                FOREGROUND_SERVICE_TYPE_SPECIAL_USE
             )
         }
 

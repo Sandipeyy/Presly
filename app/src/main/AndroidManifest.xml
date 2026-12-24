@@ -25,7 +25,7 @@
         android:name="android.permission.POST_NOTIFICATIONS"
         android:minSdkVersion="33" />
     <uses-permission
-        android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
         android:minSdkVersion="34" />
 
     <application
@@ -85,12 +85,20 @@
 
         <service
             android:name="com.sandip.presly.feature_rpc_base.services.AppDetectionService"
-            android:foregroundServiceType="mediaPlayback"
-            android:exported="false" />
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Monitors user-authorized foreground-app usage and updates Discord Rich Presence for selected apps." />
+        </service>
         <service
             android:name="com.sandip.presly.feature_rpc_base.services.MediaRpcService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Monitors active media sessions and updates Discord Rich Presence; it does not play audio." />
+        </service>
         <service
             android:name="com.sandip.presly.feature_rpc_base.services.NotificationListener"
             android:exported="false"
@@ -101,7 +109,7 @@
         </service>
         <service
             android:name="com.sandip.presly.feature_rpc_base.services.CustomRpcService"
-            android:foregroundServiceType="mediaPlayback"
+            android:foregroundServiceType="specialUse"
             android:exported="false" >
         </service>
 
@@ -115,8 +123,12 @@
         </service>
 
         <service android:name=".feature_rpc_base.services.ExperimentalRpc"
-            android:foregroundServiceType="mediaPlayback"
-            android:exported="false"/>
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Combines user-enabled app and media activity detection to update Discord Rich Presence." />
+        </service>
 
         <service
             android:name=".feature_rpc_base.services.PreslyTileService"

@@ -9,6 +9,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Added tests for version comparison and gateway reconnect rules.
 
 ### Improved
+- Presence services now declare a foreground-service type that matches their monitoring and Discord connection work, rather than media playback.
 - Network requests now preserve coroutine cancellation instead of returning it as an ordinary failure.
 - Logging out clears both encrypted and any remaining legacy token storage.
 - Custom RPC configuration validation now lives in the domain module and has unit test coverage.
