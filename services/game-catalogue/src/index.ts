@@ -1,0 +1,153 @@
+interface Env {
+  RAWG_API_KEY: string;
+}
+
+interface RawgPlatform {
+  platform?: {
+    slug?: string;
+    name?: string;
+  };
+}
+
+interface RawgGame {
+  id: number;
+  slug?: string;
+  name?: string;
+  background_image?: string | null;
+  platforms?: RawgPlatform[] | null;
+}
+
+interface RawgResponse {
+  results?: RawgGame[];
+}
+
+interface PreslyGame {
+  label: string;
+  link: string | null;
+  title: string;
+}
+
+const CACHE_TTL_SECONDS = 6 * 60 * 60;
+const PAGE_SIZE = 40;
+
+// A single entry is returned for each title because the current Android model
+// identifies a selected game by title rather than by a game/platform pair.
+const PLATFORM_PRIORITY: Record<string, number> = {
+  "playstation-5": 1,
+  "xbox-series-x": 2,
+  "xbox-series-s": 3,
+  "nintendo-switch": 4,
+  "playstation-4": 5,
+  "xbox-one": 6,
+  "nintendo-3ds": 7,
+  "wii-u": 8,
+};
+
+function toPreslyLabel(platforms: RawgPlatform[] | null | undefined): string | null {
+  const supported = (platforms ?? [])
+    .map((entry) => entry.platform?.slug?.toLowerCase())
+    .filter((slug): slug is string => Boolean(slug && slug in PLATFORM_PRIORITY))
+    .sort((a, b) => PLATFORM_PRIORITY[a] - PLATFORM_PRIORITY[b]);
+
+  const selected = supported[0];
+  if (!selected) return null;
+
+  if (selected === "xbox-series-x" || selected === "xbox-series-s" || selected === "xbox-one") {
+    return "xbox";
+  }
+
+  if (selected === "wii-u") return "wii";
+  return selected;
+}
+
+function toPreslyGames(results: RawgGame[] | undefined): PreslyGame[] {
+  const seen = new Set<string>();
+  const games: PreslyGame[] = [];
+
+  for (const game of results ?? []) {
+    const title = game.name?.trim();
+    const label = toPreslyLabel(game.platforms);
+    const identity = game.slug || title?.toLowerCase();
+
+    if (!title || !label || !identity || seen.has(identity)) continue;
+    seen.add(identity);
+
+    games.push({
+      label,
+      link: game.background_image ?? null,
+      title,
+    });
+  }
+
+  return games;
+}
+
+function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      ...headers,
+    },
+  });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    if (request.method !== "GET") {
+      return json({ error: "Method not allowed" }, 405, { Allow: "GET" });
+    }
+
+    if (url.pathname === "/health") {
+      return json({ status: "ok" });
+    }
+
+    if (url.pathname !== "/games") {
+      return json({ error: "Not found" }, 404);
+    }
+
+    if (!env.RAWG_API_KEY) {
+      return json({ error: "Game catalogue is not configured" }, 503);
+    }
+
+    const cacheKey = new Request(new URL("/games", url.origin).toString(), {
+      method: "GET",
+    });
+    const cache = caches.default;
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+
+    const rawgUrl = new URL("https://api.rawg.io/api/games");
+    rawgUrl.searchParams.set("key", env.RAWG_API_KEY);
+    rawgUrl.searchParams.set("parent_platforms", "2,3,7");
+    rawgUrl.searchParams.set("ordering", "-added");
+    rawgUrl.searchParams.set("page_size", String(PAGE_SIZE));
+
+    try {
+      const upstream = await fetch(rawgUrl, {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "Presly-Android-Game-Catalogue",
+        },
+      });
+
+      if (!upstream.ok) {
+        return json({ error: "Game catalogue provider is unavailable" }, 502);
+      }
+
+      const payload = (await upstream.json()) as RawgResponse;
+      const games = toPreslyGames(payload.results);
+      const response = json(games, 200, {
+        "Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}, s-maxage=${CACHE_TTL_SECONDS}`,
+      });
+
+      await cache.put(cacheKey, response.clone());
+      return response;
+    } catch {
+      return json({ error: "Unable to load the game catalogue" }, 502);
+    }
+  },
+};
