@@ -101,14 +101,26 @@ describe("game catalogue worker", () => {
 
   it("removes duplicate titles regardless of RAWG slug or letter case", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
-      { name: "Same Game", platforms: [{ platform: { slug: "playstation-5" } }] },
-      { name: " same   game ", platforms: [{ platform: { slug: "xbox-series-x" } }] },
+      {
+        name: "Same Game",
+        background_image: "https://media.example/xbox.jpg",
+        platforms: [{ platform: { slug: "xbox-series-x" } }],
+      },
+      {
+        name: " same   game ",
+        background_image: "https://media.example/playstation.jpg",
+        platforms: [{ platform: { slug: "playstation-5" } }],
+      },
     ])));
 
     const response = await worker.fetch(request("/games"), env);
-    const games = await response.json() as Array<{ title: string }>;
+    const games = await response.json() as Array<{ title: string; label: string; link: string }>;
     expect(games).toHaveLength(1);
-    expect(games[0].title).toBe("Same Game");
+    expect(games[0]).toEqual({
+      title: "same game",
+      label: "playstation-5",
+      link: "https://media.example/playstation.jpg",
+    });
   });
 
   it("returns 502 when RAWG responds with an error", async () => {
