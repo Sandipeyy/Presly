@@ -124,13 +124,27 @@ class AppDetectionService : Service() {
         foregroundPackage = null
         lastEventTime = System.currentTimeMillis() - INITIAL_LOOKBACK_MS
         if (!hasUsageAccess()) {
-            logger.e("AppDetection", "Usage access is not granted, so apps cannot be detected. Turn it on for Presly in Android settings.")
+            logger.e(
+                "AppDetection",
+                "Usage access is not granted. Enable Usage Access for Presly in Android settings, then start detection again."
+            )
+            RpcStatus.setDetectionRunning(false)
+            stopSelf()
+            return
         }
         logger.i("AppDetection", "Started, checking the foreground app every ${POLL_INTERVAL_MS / 1000}s")
         RpcStatus.setDetectionRunning(true)
         detectionJob = scope.launch {
             while (isActive) {
                 try {
+                    if (!hasUsageAccess()) {
+                        logger.e(
+                            "AppDetection",
+                            "Usage access was revoked. Detection has stopped; enable Usage Access and start detection again."
+                        )
+                        stopSelf()
+                        return@launch
+                    }
                     val packageName = readForegroundPackage()
                     RpcStatus.setForeground(packageName)
                     if (packageName != null && packageName !in EXCLUDED_APPS) {
