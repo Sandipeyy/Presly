@@ -1,47 +1,39 @@
-// https://github.com/Ashinch/ReadYou/blob/main/app/src/main/java/me/ash/reader/data/model/general/Version.kt
-
 package com.sandip.presly.domain.model
 
 import com.sandip.presly.domain.model.release.Release
 
 /**
- * A class that represents a version.
- * @param numbers The version numbers.
- * @property major The major version number.
- * @property minor The minor version number.
+ * Compares dotted numeric version strings, including patch components.
+ * Missing components are treated as zero, so 1.2 and 1.2.0 are equivalent.
  */
 class Version(numbers: List<String>) {
+    private val numbers = numbers.map { it.toIntOrNull() ?: 0 }
 
-    private var major: Int = 0
-    private var minor: Int = 0
+    constructor() : this(listOf("0", "0"))
 
-    init {
-        major = numbers.getOrNull(0)?.toIntOrNull() ?: 0
-        minor = numbers.getOrNull(1)?.toIntOrNull() ?: 0
+    constructor(string: String?) : this(
+        string
+            ?.trim()
+            ?.removePrefix("v")
+            ?.substringBefore("-")
+            ?.substringBefore("+")
+            ?.split(".")
+            ?.filter { it.isNotBlank() }
+            ?: listOf("0", "0")
+    )
+
+    override fun toString(): String = numbers.joinToString(".").ifEmpty { "0.0" }
+
+    operator fun compareTo(other: Version): Int {
+        val componentCount = maxOf(numbers.size, other.numbers.size)
+        for (index in 0 until componentCount) {
+            val current = numbers.getOrElse(index) { 0 }
+            val candidate = other.numbers.getOrElse(index) { 0 }
+            if (current != candidate) return current.compareTo(candidate)
+        }
+        return 0
     }
 
-    constructor() : this(listOf())
-    constructor(string: String?) : this(string?.split(".") ?: listOf())
-
-    override fun toString() = "$major.$minor"
-
-    /**
-     * Use [major], [minor] for comparison.
-     *
-     * 1. [major] <=> [other.major]
-     * 2. [minor] <=> [other.minor]
-     */
-    operator fun compareTo(other: Version): Int = when {
-        major > other.major -> 1
-        major < other.major -> -1
-        minor > other.minor -> 1
-        minor < other.minor -> -1
-        else -> 0
-    }
-
-    /**
-     * Returns whether this version is larger [current] version.
-     */
     fun whetherNeedUpdate(current: Version): Boolean = this > current
 }
 

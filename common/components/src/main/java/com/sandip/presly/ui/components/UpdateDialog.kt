@@ -45,6 +45,7 @@ fun UpdateDialog(
     newVersionPublishDate: String,
     newVersionSize: Int,
     newVersionLog: String,
+    releaseUrl: String = "https://github.com/Sandipeyy/Presly/releases/latest",
     onDismissRequest: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
@@ -85,7 +86,7 @@ fun UpdateDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    openUrl("https://github.com/Sandipeyy/presly/releases/latest")
+                    openUrl(releaseUrl)
                 }
             ) {
                 Text(

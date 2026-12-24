@@ -83,14 +83,15 @@ class PreslyRepositoryImpl @Inject constructor(
     }
 
     override suspend fun checkForUpdate(): Release {
-        return api.checkForUpdate().getOrNull()?.releaseBody() ?: Release()
+        return api.checkForUpdate().getOrNull()?.releaseBody()
+            ?: Prefs.getSavedLatestRelease()
+            ?: Release()
     }
 }
 
 suspend fun HttpResponse.releaseBody(): Release {
-    return if (this.status.value == 200) {
-        Prefs.saveLatestRelease(this.body())
-        this.body()
+    return if (status.isSuccess()) {
+        body<Release>().also(Prefs::saveLatestRelease)
     } else {
         Prefs.getSavedLatestRelease() ?: Release()
     }

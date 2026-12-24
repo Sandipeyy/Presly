@@ -299,6 +299,7 @@ fun Home(
                                     newVersionPublishDate = publishedAt ?: "",
                                     newVersionSize = assets?.getOrNull(0)?.size ?: 0,
                                     newVersionLog = body ?: "",
+                                    releaseUrl = htmlUrl ?: url ?: "https://github.com/Sandipeyy/Presly/releases/latest",
                                     onDismissRequest = {
                                         showUpdateDialog = false
                                     },
