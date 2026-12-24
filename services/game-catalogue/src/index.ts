@@ -91,13 +91,18 @@ function toPreslyGames(results: Array<RawgGame | null>): PreslyGame[] {
     if (!title || !platform || !titleKey) continue;
 
     const current = selectedGames.get(titleKey);
-    if (current && current.priority <= platform.priority) continue;
+    const artwork = toArtworkUrl(game.background_image);
+
+    if (current && current.priority <= platform.priority) {
+      if (!current.game.link && artwork) current.game.link = artwork;
+      continue;
+    }
 
     selectedGames.set(titleKey, {
       priority: platform.priority,
       game: {
         label: platform.label,
-        link: toArtworkUrl(game.background_image),
+        link: artwork ?? current?.game.link ?? null,
         title: current?.game.title ?? title,
       },
     });
