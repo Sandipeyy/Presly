@@ -183,6 +183,7 @@ object Prefs {
     const val CUSTOM_ACTIVITY_STATUS = "custom_activity_status"
 
     const val LATEST_RELEASE = "latest_release"
+    const val LAST_NOTIFIED_RELEASE = "last_notified_release"
 
     // Last Deleted Time of Saved Images
     const val LAST_DELETED = "last_deleted"

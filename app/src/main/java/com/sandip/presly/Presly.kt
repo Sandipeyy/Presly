@@ -13,8 +13,22 @@
 package com.sandip.presly
 
 import android.annotation.SuppressLint
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.viewModels
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.material3.Scaffold
@@ -28,6 +42,7 @@ import androidx.compose.runtime.setValue
 import com.google.accompanist.navigation.animation.AnimatedNavHost
 import com.google.accompanist.navigation.animation.rememberAnimatedNavController
 import com.sandip.presly.domain.model.toVersion
+import com.sandip.presly.domain.model.release.Release
 import com.sandip.presly.feature_about.about.About
 import com.sandip.presly.feature_about.about.Credits
 import com.sandip.presly.feature_about.about.CreditsScreenViewModel
@@ -102,6 +117,42 @@ internal fun ComponentActivity.Presly(
                 val user = Prefs.getUser()
                 val viewModel by viewModels<HomeScreenViewModel>()
                 val state = viewModel.aboutScreenState.collectAsState().value
+                val pendingNotificationRelease = remember { mutableStateOf<Release?>(null) }
+                val notificationPermissionLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission()
+                ) { granted ->
+                    if (granted) {
+                        pendingNotificationRelease.value?.let { update ->
+                            postUpdateNotification(this@Presly, update)
+                        }
+                    }
+                    pendingNotificationRelease.value = null
+                }
+
+                LaunchedEffect(Unit) {
+                    viewModel.getLatestUpdate()
+                }
+
+                LaunchedEffect(state) {
+                    val latest = (state as? com.sandip.presly.feature_home.HomeScreenState.LoadingCompleted)?.release
+                    if (latest != null &&
+                        latest.toVersion().whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
+                    ) {
+                        val canPost = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                            ContextCompat.checkSelfPermission(
+                                this@Presly,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) == PackageManager.PERMISSION_GRANTED
+
+                        if (canPost) {
+                            postUpdateNotification(this@Presly, latest)
+                        } else {
+                            pendingNotificationRelease.value = latest
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                }
+
                 val showBadge = release
                     ?.toVersion()
                     ?.whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
@@ -285,5 +336,57 @@ internal fun ComponentActivity.Presly(
                 )
             }
         }
+    }
+}
+
+private const val UPDATE_CHANNEL_ID = "presly_updates"
+
+private fun postUpdateNotification(context: Context, release: Release) {
+    val version = release.tagName?.takeIf { it.isNotBlank() } ?: return
+    if (Prefs[Prefs.LAST_NOTIFIED_RELEASE, ""] == version) return
+
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        manager.createNotificationChannel(
+            NotificationChannel(
+                UPDATE_CHANNEL_ID,
+                "App updates",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Notifications about new Presly releases"
+            }
+        )
+    }
+
+    val releaseUrl = release.htmlUrl
+        ?: release.url
+        ?: "https://github.com/Sandipeyy/Presly/releases/latest"
+    val openRelease = Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))
+    val pendingIntent = PendingIntent.getActivity(
+        context,
+        version.hashCode(),
+        openRelease,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    val notification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+        .setSmallIcon(R.mipmap.ic_launcher)
+        .setContentTitle("Presly $version is available")
+        .setContentText(release.name ?: "A new version of Presly is ready to download.")
+        .setStyle(
+            NotificationCompat.BigTextStyle().bigText(
+                release.body?.takeIf { it.isNotBlank() }
+                    ?: "Open the release page to see what's new."
+            )
+        )
+        .setContentIntent(pendingIntent)
+        .setAutoCancel(true)
+        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        .build()
+
+    try {
+        NotificationManagerCompat.from(context).notify(version.hashCode(), notification)
+        Prefs[Prefs.LAST_NOTIFIED_RELEASE] = version
+    } catch (_: SecurityException) {
+        // The in-app update dialog remains available when notifications are blocked.
     }
 }

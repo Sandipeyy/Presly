@@ -50,6 +50,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -109,6 +110,15 @@ fun Home(
     }
     var showUpdateDialog by remember {
         mutableStateOf(false)
+    }
+
+    LaunchedEffect(state) {
+        val latest = (state as? HomeScreenState.LoadingCompleted)?.release
+        if (latest != null &&
+            latest.toVersion().whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
+        ) {
+            showUpdateDialog = true
+        }
     }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
