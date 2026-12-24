@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -89,14 +90,17 @@ fun UploadDialog(
             if (image.value != null) {
                 TextButton(
                     shape = RoundedCornerShape(8.dp),
+                    enabled = !showProgress,
                     onClick = {
-                        onPicked(image.value!!)
+                        image.value?.let(onPicked)
                     },
                 ) {
-                    Text(text = stringResource(R.string.confirm))
                     if (showProgress) {
-                        Spacer(modifier = Modifier.width(2.dp))
-                        CircularProgressIndicator(Modifier.size(20.dp))
+                        CircularProgressIndicator(Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = "Uploading…")
+                    } else {
+                        Text(text = stringResource(R.string.confirm))
                     }
                 }
             }
@@ -112,7 +116,7 @@ fun UploadDialog(
                         .fillMaxWidth()
                         .padding(15.dp)
                 ) {
-                    onBrowse()
+                    if (!showProgress) onBrowse()
                 }
                 if (image.value != null)
                     runCatching{
