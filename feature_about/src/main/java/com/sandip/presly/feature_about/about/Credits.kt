@@ -120,9 +120,6 @@ fun Credits(state: CreditScreenState, onBackPressed: () -> Unit) {
                 }
             }
             item {
-                Subtitle(text = stringResource(id = R.string.kizzy_contributors))
-            }
-            item {
                 Subtitle(text = stringResource(id = R.string.presly_contributors))
             }
             item {
@@ -132,6 +129,9 @@ fun Credits(state: CreditScreenState, onBackPressed: () -> Unit) {
                 ) {
                     openUrl(preslyContributors)
                 }
+            }
+            item {
+                Subtitle(text = stringResource(id = R.string.kizzy_contributors))
             }
             item {
                 when (state) {
