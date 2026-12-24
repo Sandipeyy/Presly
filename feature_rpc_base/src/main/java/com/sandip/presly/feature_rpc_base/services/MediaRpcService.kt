@@ -65,7 +65,6 @@ class MediaRpcService : Service() {
 
     private var currentMediaController: MediaController? = null
 
-    @SuppressLint("WakelockTimeout")
     override fun onCreate() {
         super.onCreate()
         if (Prefs[TOKEN, ""].isEmpty()) {
@@ -98,11 +97,17 @@ class MediaRpcService : Service() {
             startForeground(Constants.NOTIFICATION_ID, notification, FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         }
 
-        mediaSessionManager = getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager
-        mediaSessionManager.addOnActiveSessionsChangedListener(::activeSessionsListener, ComponentName(this, NotificationListener::class.java))
-
-        // Register first media session
-        activeSessionsListener(mediaSessionManager.getActiveSessions(ComponentName(this, NotificationListener::class.java)), false)
+        try {
+            mediaSessionManager = getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager
+            mediaSessionManager.addOnActiveSessionsChangedListener(
+                ::activeSessionsListener,
+                ComponentName(this, NotificationListener::class.java)
+            )
+            activeSessionsListener(null, false)
+        } catch (e: SecurityException) {
+            logger.e("MediaRPC", "Notification access is not available; stopping media presence.")
+            stopSelf()
+        }
     }
 
     suspend private fun updatePresence() {
@@ -235,7 +240,9 @@ class MediaRpcService : Service() {
     }
 
     override fun onDestroy() {
-        mediaSessionManager.removeOnActiveSessionsChangedListener(::activeSessionsListener)
+        if (::mediaSessionManager.isInitialized) {
+            mediaSessionManager.removeOnActiveSessionsChangedListener(::activeSessionsListener)
+        }
         currentMediaController?.unregisterCallback(mediaControllerCallback)
         presenceUpdateJob?.cancel()
         currentMediaController = null
