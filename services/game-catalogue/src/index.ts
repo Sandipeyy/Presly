@@ -130,11 +130,16 @@ function toPreslyGames(results: Array<RawgGame | null>): PreslyGame[] {
   return Array.from(selectedGames.values(), ({ game }) => game);
 }
 
-async function fetchRawgGames(apiKey: string, ordering: string): Promise<Array<RawgGame | null>> {
+async function fetchRawgPage(
+  apiKey: string,
+  ordering: string,
+  page: number
+): Promise<Array<RawgGame | null>> {
   const rawgUrl = new URL("https://api.rawg.io/api/games");
   rawgUrl.searchParams.set("key", apiKey);
   rawgUrl.searchParams.set("parent_platforms", "2,3,7");
   rawgUrl.searchParams.set("ordering", ordering);
+  rawgUrl.searchParams.set("page", String(page));
   rawgUrl.searchParams.set("page_size", String(PAGE_SIZE));
 
   const upstream = await fetch(rawgUrl, {
@@ -154,6 +159,15 @@ async function fetchRawgGames(apiKey: string, ordering: string): Promise<Array<R
   }
 
   return payload.results;
+}
+
+async function fetchRawgFeed(apiKey: string, ordering: string): Promise<Array<RawgGame | null>> {
+  const firstPage = await fetchRawgPage(apiKey, ordering, 1);
+  if (firstPage.length < PAGE_SIZE) return firstPage;
+
+  // Only pay for a second page when the first page is full.
+  const secondPage = await fetchRawgPage(apiKey, ordering, 2);
+  return [...firstPage, ...secondPage];
 }
 
 function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
@@ -200,7 +214,7 @@ export default {
 
     try {
       const resultSets = await Promise.all(
-        CATALOGUE_ORDERINGS.map((ordering) => fetchRawgGames(env.RAWG_API_KEY, ordering))
+        CATALOGUE_ORDERINGS.map((ordering) => fetchRawgFeed(env.RAWG_API_KEY, ordering))
       );
       const games = toPreslyGames(resultSets.flat());
       const response = json(games, 200, {
