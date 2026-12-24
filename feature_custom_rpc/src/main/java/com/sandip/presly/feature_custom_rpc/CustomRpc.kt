@@ -57,6 +57,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.sandip.presly.feature_profile.ui.component.ProfileCard
 import com.sandip.presly.data.rpc.Constants
 import com.sandip.presly.data.rpc.Constants.MAX_ALLOWED_CHARACTER_LENGTH
 import com.sandip.presly.data.utils.uriToFile
@@ -243,6 +244,38 @@ private fun RpcTextFieldsColumn(
 
                     false -> context.stopService(Intent(context, CustomRpcService::class.java))
                 }
+            }
+
+            item {
+                Text(
+                    text = "Live preview",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp)
+                )
+                val previewType = when (uiState.rpcConfig.type.toIntOrNull() ?: 0) {
+                    1 -> context.getString(R.string.activity_streaming_title, uiState.rpcConfig.name)
+                    2 -> context.getString(R.string.activity_listening_title, uiState.rpcConfig.name)
+                    3 -> context.getString(R.string.activity_watching_title, uiState.rpcConfig.name)
+                    4 -> ""
+                    5 -> context.getString(R.string.activity_competiting_title, uiState.rpcConfig.name)
+                    else -> context.getString(R.string.activity_playing_title)
+                }
+                ProfileCard(
+                    user = Prefs.getUser(),
+                    padding = 16.dp,
+                    rpcConfig = uiState.rpcConfig,
+                    type = previewType,
+                    showTs = uiState.rpcConfig.timestampsStart.isNotBlank() ||
+                        uiState.rpcConfig.timestampsStop.isNotBlank()
+                )
+            }
+
+            item {
+                Text(
+                    text = "Activity details",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp)
+                )
             }
         }
         with(uiState.rpcConfig) {
@@ -507,7 +540,10 @@ private fun RpcTextFieldsColumn(
                 AnimatedVisibility(visible = button1.isNotBlank()) {
                     RpcField(
                         value = button1link,
-                        label = R.string.activity_button1_url
+                        label = R.string.activity_button1_url,
+                        isError = button1link.isNotBlank() &&
+                            !button1link.startsWith("https://") && !button1link.startsWith("http://"),
+                        errorMessage = "Enter a valid http or https URL"
                     ) {
                         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(button1link = it)))
                     }
@@ -528,7 +564,10 @@ private fun RpcTextFieldsColumn(
                 AnimatedVisibility(visible = button2.isNotBlank()) {
                     RpcField(
                         value = button2link,
-                        label = R.string.activity_button2_url
+                        label = R.string.activity_button2_url,
+                        isError = button2link.isNotBlank() &&
+                            !button2link.startsWith("https://") && !button2link.startsWith("http://"),
+                        errorMessage = "Enter a valid http or https URL"
                     ) {
                         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(button2link = it)))
                     }
