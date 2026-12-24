@@ -54,6 +54,6 @@ Check the deployment with `/health`, then `/games`.
 
 ## Caching and limits
 
-Successful catalogue responses are cached for six hours at the Cloudflare edge. The worker requests two pages of 40 console games per refresh: one ordered by when RAWG added the record and one ordered by release date. The combined results are deduplicated before they reach Android. This improves both catalogue freshness and release coverage while keeping the provider request count predictable: two RAWG requests per cache miss. The six-hour cache reduces repeat requests, although Cloudflare edge caches are location-specific and do not guarantee a single global refresh.
+Successful catalogue responses are cached for six hours at the Cloudflare edge. The worker starts with one 40-game page for each of two feeds: one ordered by when RAWG added the record and one ordered by release date. It requests page two for a feed only when that feed’s first page is full. A refresh therefore uses two requests normally and at most four when both feeds have another full page. The combined results are deduplicated before they reach Android. The six-hour cache reduces repeat requests, although Cloudflare edge caches are location-specific and do not guarantee a single global refresh.
 
 The Android app must continue using the existing Kizzy API base URL for unrelated routes such as `/image`, `/upload`, `/user`, and `/contributors`. When the worker is deployed, configure a separate games-only base URL; do not replace the shared `BASE_URL`.
