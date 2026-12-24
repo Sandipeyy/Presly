@@ -11,6 +11,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 ### Improved
 - Custom RPC handles repeated starts and invalid configuration more safely.
 - Wake locks are time-limited while Custom RPC is active.
+- Discord reconnects are guarded against duplicate starts, and presence is re-applied after a disconnect.
 - Discord connection status and shutdown handling are more reliable.
 - Presence buttons and party details now use the current activity settings.
 - App detection handles polling errors and revoked Usage Access permission.

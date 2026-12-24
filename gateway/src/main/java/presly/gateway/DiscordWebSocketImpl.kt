@@ -64,6 +64,7 @@ open class DiscordWebSocketImpl(
     private var heartbeatJob: Job? = null
     private var connectionJob: Job? = null
     private val sendMutex = Mutex()
+    private val connectionLock = Any()
 
     /** The profile screen's one-off socket turns this off so it does not overwrite the status of the real presence connection. */
     protected open val reportsStatus: Boolean get() = true
@@ -80,10 +81,12 @@ open class DiscordWebSocketImpl(
     // ---------------------------------------------------------------- connection
 
     override suspend fun connect() {
-        if (job.isCancelled) job = SupervisorJob()   // an instance can be used again after close()
-        closedForGood = false
-        if (connectionJob?.isActive == true) return  // already running
-        connectionJob = launch { runConnectionLoop() }
+        synchronized(connectionLock) {
+            if (job.isCancelled) job = SupervisorJob()   // an instance can be used again after close()
+            closedForGood = false
+            if (connectionJob?.isActive == true) return  // already running
+            connectionJob = launch { runConnectionLoop() }
+        }
     }
 
     private suspend fun runConnectionLoop() {
@@ -111,6 +114,7 @@ open class DiscordWebSocketImpl(
             heartbeatJob?.cancel()
             connected = false
             websocket = null
+            lastSent = null // A resumed session must re-apply the app's desired presence.
             if (closedForGood) break
 
             logger.w("Gateway", "Disconnected (code: $closeCode)")
@@ -325,21 +329,25 @@ open class DiscordWebSocketImpl(
     }
 
     override fun close() {
-        closedForGood = true
-        heartbeatJob?.cancel()
-        heartbeatJob = null
-        connectionJob?.cancel()
-        val ws = websocket
-        websocket = null
-        connected = false
-        clearSession()
-        lastSent = null
+        val ws = synchronized(connectionLock) {
+            closedForGood = true
+            heartbeatJob?.cancel()
+            heartbeatJob = null
+            connectionJob?.cancel()
+            val activeSocket = websocket
+            websocket = null
+            connected = false
+            awaitingAck = false
+            clearSession()
+            lastSent = null
+            job.cancel()
+            activeSocket
+        }
         // Cancel immediately instead of blocking the caller while waiting for a close frame.
         // This method can be called from Android service/UI lifecycle callbacks.
         ws?.cancel()
         logger.i("Gateway", "Connection to gateway closed")
         status(GatewayState.IDLE)
-        job.cancel()
     }
 
     private companion object {
