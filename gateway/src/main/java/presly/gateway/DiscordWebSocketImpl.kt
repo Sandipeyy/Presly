@@ -277,7 +277,7 @@ open class DiscordWebSocketImpl(
 
     @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
     override fun isWebSocketConnected(): Boolean {
-        return websocket?.incoming != null && websocket?.outgoing?.isClosedForSend == false
+        return connected && websocket?.isActive == true && websocket?.outgoing?.isClosedForSend == false
     }
 
     private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean {
@@ -334,11 +334,9 @@ open class DiscordWebSocketImpl(
         connected = false
         clearSession()
         lastSent = null
-        runBlocking {
-            withTimeoutOrNull(2_000) {
-                runCatching { ws?.close(CloseReason(CloseReason.Codes.NORMAL, "Client closed")) }
-            }
-        }
+        // Cancel immediately instead of blocking the caller while waiting for a close frame.
+        // This method can be called from Android service/UI lifecycle callbacks.
+        ws?.cancel()
         logger.i("Gateway", "Connection to gateway closed")
         status(GatewayState.IDLE)
         job.cancel()
