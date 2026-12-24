@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,6 +67,7 @@ fun SettingsDrawer(
     user: User?,
     showPreslyQuickieRequestItem: Boolean,
     onRequestAddTile: () -> Unit,
+    navigateToHome: () -> Unit,
     navigateToProfile: () -> Unit,
     navigateToStyleAndAppearance: () -> Unit,
     navigateToLanguages: () -> Unit,
@@ -92,7 +94,10 @@ fun SettingsDrawer(
                         Text(text = BuildConfig.VERSION_NAME)
                     }
                 },
-                modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)
+                modifier = Modifier
+                    .padding(top = 8.dp, bottom = 10.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = navigateToHome)
             ) {
                 Text(
                     text = stringResource(R.string.app_name),
@@ -148,10 +153,7 @@ fun SettingsDrawer(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 }
                 item {
-                    Subtitle(
-                        text = stringResource(id = R.string.drawer_subtitle_help),
-                        modifier = Modifier
-                    )
+                    DrawerSectionTitle(stringResource(id = R.string.drawer_subtitle_help))
                 }
                 item {
                     SettingsItemCard(
@@ -217,9 +219,9 @@ fun RequestQsTile(
         exit = fadeOut(tween(800))
     ) {
         SettingsItemCard(
-            title = stringResource(R.string.qs_tile_label),
+            title = "Add Quick Settings tile",
+            description = "Add a Presly shortcut to your notification shade.",
             icon = Icons.Outlined.Star,
-            selected = true,
         ) {
             onRequestAddTile()
         }
@@ -232,17 +234,27 @@ fun SettingsItemCard(
     title: String,
     icon: ImageVector,
     selected: Boolean = false,
+    description: String? = null,
     onClick: () -> Unit = {},
 ) {
     NavigationDrawerItem(
         modifier = Modifier.fillMaxWidth(),
         label = {
-            Text(
-                text = title,
-                maxLines = 1,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp)
-                    .copy(fontWeight = FontWeight.SemiBold),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp)
+                        .copy(fontWeight = FontWeight.SemiBold),
+                )
+                if (!description.isNullOrBlank()) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         },
         icon = {
             Icon(
@@ -329,6 +341,7 @@ fun SettingsDrawerPreview() {
             showPreslyQuickieRequestItem = false,
             onRequestAddTile = {},
             user = null,
+            navigateToHome = {},
             navigateToProfile = {},
             navigateToStyleAndAppearance = {},
             navigateToLanguages = {},

@@ -139,6 +139,7 @@ fun Home(
             ) {
                 SettingsDrawer(
                     user = user,
+                    navigateToHome = { scope.launch { drawerState.close() } },
                     showPreslyQuickieRequestItem = !PreslyTileService.tileAdded.value,
                     onRequestAddTile = {
                         val cn = ComponentName(ctx, PreslyTileService::class.java)

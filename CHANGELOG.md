@@ -4,6 +4,9 @@ Notable changes to Presly are documented here. Unreleased work is grouped by the
 
 ## 1.1.1 (Unreleased)
 
+### Improved
+- Improved the navigation drawer header, Help section spacing, and Quick Settings tile explanation.
+
 ### Added
 - Added a Discord profile link to the About screen.
 - Added a link to Presly's GitHub contributor history while retaining original Kizzy contributor attribution.
