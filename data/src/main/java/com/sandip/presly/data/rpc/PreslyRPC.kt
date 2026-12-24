@@ -335,11 +335,13 @@ class PreslyRPC(
         connectToWebSocket()
     }
     private suspend fun connectToWebSocket() {
-        if (!isUserTokenValid())
+        if (!isUserTokenValid()) {
             logger.e(
                 tag = "PreslyRPC",
-                event = "Token Seems to be invalid, Please Login if you haven't"
+                event = "Discord session token is missing; log in again before starting Custom RPC"
             )
+            throw IllegalStateException("Discord session token is missing. Log in again.")
+        }
         discordWebSocket.connect()
         discordWebSocket.sendActivity(presence)
     }
