@@ -117,7 +117,7 @@ describe("game catalogue worker", () => {
     const games = await response.json() as Array<{ title: string; label: string; link: string }>;
     expect(games).toHaveLength(1);
     expect(games[0]).toEqual({
-      title: "same game",
+      title: "Same Game",
       label: "playstation-5",
       link: "https://media.example/playstation.jpg",
     });
