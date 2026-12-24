@@ -190,6 +190,38 @@ describe("game catalogue worker", () => {
     });
   });
 
+
+  it("uses additional RAWG artwork when the primary image is unavailable", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+      {
+        name: "Additional Artwork Game",
+        background_image: "http://media.example/insecure.jpg",
+        background_image_additional: "https://media.example/alternate.jpg",
+        platforms: [{ platform: { slug: "playstation-5" } }],
+      },
+      {
+        name: "Fallback Artwork Game",
+        background_image_additional: "https://media.example/fallback.jpg",
+        platforms: [{ platform: { slug: "xbox-one" } }],
+      },
+    ]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    await expect(response.json()).resolves.toEqual([
+      {
+        label: "playstation-5",
+        link: "https://media.example/alternate.jpg",
+        title: "Additional Artwork Game",
+      },
+      {
+        label: "xbox",
+        link: "https://media.example/fallback.jpg",
+        title: "Fallback Artwork Game",
+      },
+    ]);
+  });
+
   it("merges artwork across the added and release feeds", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(rawgResponse([
