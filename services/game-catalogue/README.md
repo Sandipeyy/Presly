@@ -30,6 +30,17 @@ RAWG attribution and an active link to RAWG must be visible in the Presly game c
 
 This worker is intended only for Presly. It is not a general-purpose data API and must not be used to redistribute RAWG data to other products or businesses.
 
+## Tests
+
+Run the Worker tests from this directory:
+
+```sh
+npm install
+npm test
+```
+
+The tests cover route handling, platform mapping, duplicate titles, artwork URL validation, caching, and upstream failures. They use mocked RAWG responses and do not require an API key or Cloudflare account.
+
 ## Deploy
 
 Install Wrangler, authenticate with Cloudflare, then run:
