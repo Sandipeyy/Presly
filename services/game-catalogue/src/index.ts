@@ -26,6 +26,7 @@ interface PreslyGame {
 
 const CACHE_TTL_SECONDS = 6 * 60 * 60;
 const PAGE_SIZE = 40;
+const CATALOGUE_ORDERINGS = ["-added", "-released"] as const;
 
 // Presly currently selects games by title, so the catalogue must not return
 // multiple entries with the same normalized title.
@@ -105,6 +106,32 @@ function toPreslyGames(results: RawgGame[]): PreslyGame[] {
   return Array.from(selectedGames.values(), ({ game }) => game);
 }
 
+async function fetchRawgGames(apiKey: string, ordering: string): Promise<RawgGame[]> {
+  const rawgUrl = new URL("https://api.rawg.io/api/games");
+  rawgUrl.searchParams.set("key", apiKey);
+  rawgUrl.searchParams.set("parent_platforms", "2,3,7");
+  rawgUrl.searchParams.set("ordering", ordering);
+  rawgUrl.searchParams.set("page_size", String(PAGE_SIZE));
+
+  const upstream = await fetch(rawgUrl, {
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "Presly-Android-Game-Catalogue",
+    },
+  });
+
+  if (!upstream.ok) {
+    throw new Error("Game catalogue provider is unavailable");
+  }
+
+  const payload = (await upstream.json()) as RawgResponse;
+  if (!payload || !Array.isArray(payload.results)) {
+    throw new Error("Game catalogue provider returned an invalid response");
+  }
+
+  return payload.results;
+}
+
 function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -147,30 +174,11 @@ export default {
       // A cache outage should not make the catalogue unavailable.
     }
 
-    const rawgUrl = new URL("https://api.rawg.io/api/games");
-    rawgUrl.searchParams.set("key", env.RAWG_API_KEY);
-    rawgUrl.searchParams.set("parent_platforms", "2,3,7");
-    rawgUrl.searchParams.set("ordering", "-added");
-    rawgUrl.searchParams.set("page_size", String(PAGE_SIZE));
-
     try {
-      const upstream = await fetch(rawgUrl, {
-        headers: {
-          Accept: "application/json",
-          "User-Agent": "Presly-Android-Game-Catalogue",
-        },
-      });
-
-      if (!upstream.ok) {
-        return json({ error: "Game catalogue provider is unavailable" }, 502);
-      }
-
-      const payload = (await upstream.json()) as RawgResponse;
-      if (!Array.isArray(payload.results)) {
-        return json({ error: "Game catalogue provider returned an invalid response" }, 502);
-      }
-
-      const games = toPreslyGames(payload.results);
+      const resultSets = await Promise.all(
+        CATALOGUE_ORDERINGS.map((ordering) => fetchRawgGames(env.RAWG_API_KEY, ordering))
+      );
+      const games = toPreslyGames(resultSets.flat());
       const response = json(games, 200, {
         "Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}, s-maxage=${CACHE_TTL_SECONDS}`,
       });
