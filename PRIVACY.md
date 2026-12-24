@@ -1,28 +1,43 @@
 # Privacy
 
-_Draft. Check it against the code before you publish a release, and keep it up to date._
+Last reviewed: 24 December 2026
 
-## The short version
-- Presly runs on your phone. Your settings, saved presence configs and Discord token are stored on your device.
-- Presly has **no accounts, no ads, no analytics and no crash-reporting service**.
-- It talks to Discord to set your presence, and to a few services for specific features (listed below), only when you use them.
+Presly runs on your Android device. It does not require a Presly account. This policy explains what the app stores locally, which Android permissions its features use, and which information is sent to external services when you use those features.
 
-## Your Discord account and token
-Presly signs in to Discord inside the app and connects to Discord's gateway with your account token, the same way the original Kizzy
-does. The token is stored on your device and sent only to Discord. Treat it like a password and never share it. This is not
-officially supported by Discord and could put your account at risk: use an alternate account if you can.
+## Information stored on your device
 
-## What Presly connects to
-- **Discord** (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`, `media.discordapp.net`): to sign in, set your presence and show avatars and images.
-- **The original Kizzy service** (`kizzy-api.cjjdxhdjd.workers.dev`, run by dead8309): when you use an image from a link or from your phone, the
-  image (or its link) is sent there so Discord can show it. It is also used for the list of console games, for looking up a user, and for the
-  contributors list on the Credits screen. You can change the address in `gradle.properties` (`BASE_URL`) if you run your own.
-- **Imgur** (`api.imgur.com`): only if you switch on "use Imgur" in the settings and give your own Imgur client ID. Your images then go to Imgur instead.
-- **GitHub** (`api.github.com`): to check this project's releases for updates.
+Presly stores your preferences, saved presence configurations, Discord session token, and diagnostic logs locally on your device. Android backup behavior is controlled by your device settings.
 
-## Kept on your phone only
-Your presence settings, saved and shared configs, preferences, logs and Discord token stay on your phone. Backups made by Android follow your
-device's own backup settings.
+Your Discord token is sensitive. Presly uses it to connect to Discord and retrieve your signed-in profile when needed. It is not sent to the image-hosting service or GitHub update endpoint.
 
-## Changes
-If this policy changes, the new version is published in this repository.
+## Android permissions and feature data
+
+- **Usage Access (Apps RPC):** Android provides the package name of the app currently in the foreground. Presly uses this to check your enabled-app list and, when a match is found, can publish that app's name as your Discord activity. Presly does not need to upload your full app list to its own service.
+- **Notification access (Media RPC):** Android exposes active media sessions to Presly. The app reads playback metadata such as the title, artist, album and playback state, then uses the configured fields for your Discord activity.
+- **Foreground service:** Presence modes run as Android foreground services so they can continue while Presly is not on screen. Android displays an ongoing notification while a service is active.
+- **Photos and files:** When you choose artwork from your device, the selected image is used for the upload feature you chose. Presly does not upload images simply because they are present on your device.
+
+You can stop a presence service and revoke the related Android access in system settings.
+
+## External services
+
+Presly connects to the following services when the relevant feature is used:
+
+- **Discord** (discord.com, gateway.discord.gg, cdn.discordapp.com, media.discordapp.net): sign-in, profile lookup, Rich Presence updates, and Discord-hosted avatars or artwork. Your Discord token is used for Discord requests and the gateway connection.
+- **Kizzy image and profile service** (kizzy-api.cjjdxhdjd.workers.dev): image URL processing, image uploads, console-game catalogue, user lookup, and contributor information. When you use this service for artwork, the selected image or image URL is sent to it. The service is operated separately from Presly by the original Kizzy project. The base URL can be changed in the project's build configuration.
+- **Imgur** (api.imgur.com): used only when you enable Imgur and configure an Imgur client ID. Artwork you choose to upload is sent to Imgur.
+- **GitHub** (api.github.com): checks the Presly repository's latest release so the app can show update information.
+
+These services have their own privacy policies and terms. Their handling of data is governed by those policies, not this document.
+
+## Diagnostics and crash reports
+
+Presly's diagnostic logs are kept on the device. Crash details are shown in the app's crash screen; they are not automatically uploaded by that screen. If you choose **Share crash logs**, Android opens the share sheet with a text report that includes the device manufacturer and model, Android version, Presly version, and stack trace. The report may contain technical details about the activity that caused the crash. Review it before sharing.
+
+## Analytics and advertising
+
+Presly does not include in-app advertising or an analytics account in the app's current implementation. It does not automatically send crash reports to a Presly-operated reporting service.
+
+## Changes to this policy
+
+If the app's data handling changes, this document should be updated alongside the relevant release.
