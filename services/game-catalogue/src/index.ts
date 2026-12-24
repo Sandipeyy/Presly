@@ -11,6 +11,7 @@ interface RawgPlatform {
 interface RawgGame {
   name?: string;
   background_image?: string | null;
+  background_image_additional?: string | null;
   platforms?: Array<RawgPlatform | null> | null;
 }
 
@@ -95,6 +96,11 @@ function toArtworkUrl(value: string | null | undefined): string | null {
   }
 }
 
+function toGameArtwork(game: RawgGame): string | null {
+  return toArtworkUrl(game.background_image)
+    ?? toArtworkUrl(game.background_image_additional);
+}
+
 function toPreslyGames(results: Array<RawgGame | null>): PreslyGame[] {
   const selectedGames = new Map<string, { game: PreslyGame; priority: number }>();
 
@@ -110,7 +116,7 @@ function toPreslyGames(results: Array<RawgGame | null>): PreslyGame[] {
     if (!title || !platform || !titleKey) continue;
 
     const current = selectedGames.get(titleKey);
-    const artwork = toArtworkUrl(game.background_image);
+    const artwork = toGameArtwork(game);
 
     if (current && current.priority <= platform.priority) {
       if (!current.game.link && artwork) current.game.link = artwork;
