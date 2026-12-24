@@ -28,11 +28,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -40,6 +42,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,6 +76,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sandip.presly.domain.model.logs.LogEvent
+import com.sandip.presly.domain.model.logs.LogLevel
 import com.sandip.presly.preference.Prefs
 import com.sandip.presly.resources.R
 import com.sandip.presly.ui.components.KSwitch
@@ -104,6 +108,50 @@ fun LogScreen(viewModel: LogsViewModel) {
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            item(key = "level-filters") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = viewModel.selectedLevel.value == null,
+                        onClick = { viewModel.selectedLevel.value = null },
+                        label = { Text("All") }
+                    )
+                    LogLevel.values().forEach { level ->
+                        FilterChip(
+                            selected = viewModel.selectedLevel.value == level,
+                            onClick = {
+                                viewModel.selectedLevel.value =
+                                    if (viewModel.selectedLevel.value == level) null else level
+                            },
+                            label = { Text(level.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                        )
+                    }
+                }
+            }
+            if (visibleLogs.isEmpty()) {
+                item(key = "empty-logs") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp)
+                    ) {
+                        Text(
+                            text = if (viewModel.filterStrings.value.isNotBlank() ||
+                                viewModel.selectedLevel.value != null
+                            ) "No logs match these filters" else "No logs yet",
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
             itemsIndexed(
                 visibleLogs,
                 key = { idx, item -> "$idx/${item.createdAt}" }

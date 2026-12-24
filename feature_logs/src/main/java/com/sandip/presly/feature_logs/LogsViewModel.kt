@@ -26,12 +26,15 @@ class LogsViewModel: ViewModel() {
     var showCompat = mutableStateOf(Prefs[Prefs.SHOW_LOGS_IN_COMPACT_MODE,false])
     var autoScroll = mutableStateOf(Prefs[Prefs.LOGS_AUTO_SCROLL,false])
     val isSearchBarVisible = mutableStateOf(false)
+    val selectedLevel = mutableStateOf<com.sandip.presly.domain.model.logs.LogLevel?>(null)
 
 
     fun filter(): List<LogEvent> {
         return try {
             val currentLogsSnapshot = logs.toList()
-            currentLogsSnapshot.matches(filterStrings.value)
+            currentLogsSnapshot
+                .filter { selectedLevel.value == null || it.level == selectedLevel.value }
+                .matches(filterStrings.value)
         } catch (_: ConcurrentModificationException){
             logs.toList()
         }
