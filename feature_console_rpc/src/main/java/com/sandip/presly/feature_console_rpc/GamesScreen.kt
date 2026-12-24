@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -276,6 +277,8 @@ fun SingleChoiceGameItem(
                         .size(80.dp)
                         .clip(RoundedCornerShape(15.dp)),
                     contentDescription = game.game_title,
+                    placeholder = painterResource(R.drawable.broken_image),
+                    error = painterResource(R.drawable.broken_image),
                 )
                 androidx.compose.animation.AnimatedVisibility(
                     visible = selected,
@@ -315,7 +318,9 @@ fun SingleChoiceGameItem(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape),
-                contentDescription = game.platform
+                contentDescription = game.platform,
+                placeholder = painterResource(R.drawable.broken_image),
+                error = painterResource(R.drawable.broken_image),
             )
         }
     }
