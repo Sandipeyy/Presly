@@ -41,9 +41,9 @@ class GamesResponseTest {
 
     @Test
     fun `unknown platform does not become xbox`() {
-        val game = GamesResponse(label = "playstation-5", title = "Example").toGame()
+        val game = GamesResponse(label = "steam-deck", title = "Example").toGame()
 
-        assertEquals("PlayStation 5", game.platform)
+        assertEquals("Steam Deck", game.platform)
         assertEquals("", game.small_image)
     }
 
