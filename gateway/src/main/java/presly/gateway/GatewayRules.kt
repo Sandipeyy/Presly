@@ -20,6 +20,12 @@ internal object GatewayRules {
 
     fun isFatal(code: Int?): Boolean = code != null && code in FATAL_CLOSE_CODES
 
+    /** A heartbeat interval must be positive; zero would create a tight send loop. */
+    fun isValidHeartbeatInterval(interval: Long?): Boolean = interval != null && interval > 0L
+
+    /** A second heartbeat without an ACK means the connection should be restarted. */
+    fun shouldReconnectForMissedHeartbeat(awaitingAck: Boolean): Boolean = awaitingAck
+
     fun needsFreshSession(code: Int?, failures: Int): Boolean =
         (code != null && code in FRESH_SESSION_CLOSE_CODES) || failures >= FAILURES_BEFORE_FRESH_IDENTIFY
 

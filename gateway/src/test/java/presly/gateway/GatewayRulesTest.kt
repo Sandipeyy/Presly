@@ -42,6 +42,21 @@ class GatewayRulesTest {
     }
 
     @Test
+    fun `heartbeat interval must be positive`() {
+        assertFalse(GatewayRules.isValidHeartbeatInterval(null))
+        assertFalse(GatewayRules.isValidHeartbeatInterval(0L))
+        assertFalse(GatewayRules.isValidHeartbeatInterval(-1L))
+        assertTrue(GatewayRules.isValidHeartbeatInterval(1L))
+        assertTrue(GatewayRules.isValidHeartbeatInterval(45_000L))
+    }
+
+    @Test
+    fun `missed heartbeat acknowledgement triggers reconnect`() {
+        assertFalse(GatewayRules.shouldReconnectForMissedHeartbeat(false))
+        assertTrue(GatewayRules.shouldReconnectForMissedHeartbeat(true))
+    }
+
+    @Test
     fun `fatal codes have a readable explanation`() {
         assertTrue(GatewayRules.describeFatal(4004).contains("sign in again"))
     }

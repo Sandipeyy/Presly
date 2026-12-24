@@ -15,6 +15,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Wake locks are time-limited while Custom RPC is active.
 - Discord reconnects are guarded against duplicate starts, and presence is re-applied after a disconnect.
 - Discord connection status and shutdown handling are more reliable.
+- Gateway heartbeat intervals are validated, and the live connection test now skips cleanly without a test token.
 - Presence buttons and party details now use the current activity settings.
 - App detection handles polling errors and revoked Usage Access permission.
 

@@ -228,10 +228,15 @@ open class DiscordWebSocketImpl(
     }
 
     private suspend fun handleHello(jsonString: String) {
-        val interval = decodePayloadData<Heartbeat>(jsonString)?.heartbeatInterval ?: return
+        val interval = decodePayloadData<Heartbeat>(jsonString)?.heartbeatInterval
+        if (!GatewayRules.isValidHeartbeatInterval(interval)) {
+            logger.e("Gateway", "Discord sent an invalid heartbeat interval; reconnecting")
+            websocket?.close(CloseReason(4000, "Invalid heartbeat interval"))
+            return
+        }
         logger.i("Gateway", "Setting heartbeatInterval= $interval")
         if (sequence > 0 && !sessionId.isNullOrBlank()) sendResume() else sendIdentify()
-        startHeartbeatJob(interval)
+        startHeartbeatJob(interval!!)
     }
 
     protected fun decodeReady(jsonString: String): Ready? {
@@ -264,7 +269,7 @@ open class DiscordWebSocketImpl(
         heartbeatJob = launch {
             delay((interval * Random.nextDouble()).toLong())      // first beat after a random part of the interval
             while (isActive) {
-                if (awaitingAck) {
+                if (GatewayRules.shouldReconnectForMissedHeartbeat(awaitingAck)) {
                     logger.w("Gateway", "No heartbeat answer: the connection looks dead, reconnecting")
                     val ws = websocket
                     if (ws != null) {
