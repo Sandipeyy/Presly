@@ -10,7 +10,8 @@ class GamesResponseTest {
     fun `known platform labels keep their existing names and icons`() {
         val cases = listOf(
             Triple("nintendo", Constants.NINTENDO, Constants.NINTENDO_LINK),
-            Triple("wii", Constants.WII_U, Constants.WII_U_LINK),
+            Triple("wii", "Nintendo Wii", ""),
+            Triple("wii-u", Constants.WII_U, Constants.WII_U_LINK),
             Triple("nintendo-3ds", Constants.NINTENDO_3DS, Constants.N3DS_LINK),
             Triple("xbox", Constants.XBOX, Constants.XBOX_LINK)
         )
@@ -31,6 +32,27 @@ class GamesResponseTest {
             "xbox-series-s" to Constants.XBOX,
             "playstation-4" to "PlayStation 4",
             "playstation-5" to "PlayStation 5"
+        )
+
+        cases.forEach { (label, expectedPlatform) ->
+            val game = GamesResponse(label = label, title = "Example").toGame()
+            assertEquals(expectedPlatform, game.platform)
+        }
+    }
+
+    @Test
+    fun `legacy console labels map to distinct platform names`() {
+        val cases = listOf(
+            "playstation-2" to "PlayStation 2",
+            "playstation-3" to "PlayStation 3",
+            "xbox-360" to "Xbox 360",
+            "wii" to "Nintendo Wii",
+            "wii-u" to Constants.WII_U,
+            "nintendo-ds" to "Nintendo DS",
+            "gamecube" to "Nintendo GameCube",
+            "game-boy-advance" to "Game Boy Advance",
+            "psp" to "PlayStation Portable",
+            "playstation-vita" to "PlayStation Vita"
         )
 
         cases.forEach { (label, expectedPlatform) ->
