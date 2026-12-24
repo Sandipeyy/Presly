@@ -4,6 +4,9 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ## Unreleased
 
+### Changed
+- Bumped the app version to 1.1 (version code 2) for the next release.
+
 ### Added
 - Added regression coverage for every supported RAWG console slug and its Android response label.
 - Added a root API endpoint with service status, provider, and route information, with regression coverage.
@@ -56,6 +59,6 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Removed the duplicate root-level `License` file and kept the canonical `LICENSE`.
 
 ### Notes
-- Current app version: 1.0 (version code 1).
+- Current app version: 1.1 (version code 2).
 - The Android game catalogue now uses the deployed Presly RAWG Worker; shared API traffic remains on the existing Kizzy service.
 - Worker and Android build tests have not been run in this environment.
