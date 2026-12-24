@@ -10,6 +10,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Added tests for version comparison and gateway reconnect rules.
 
 ### Improved
+- Game artwork now falls back to RAWG’s additional background image when the primary image is missing or invalid, without making extra API requests.
 - The game catalogue fetches a second RAWG page only when a first page is full, expanding coverage while keeping normal refreshes to two provider requests and capping them at four.
 - The game catalogue combines recently added titles with release-ordered results and removes duplicate entries before returning them to the app.
 - Added catalogue mappings for legacy consoles, including PlayStation 2/3, Xbox 360, Wii, Nintendo DS, GameCube, Game Boy Advance, PSP, and PlayStation Vita.
