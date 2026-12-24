@@ -10,5 +10,6 @@ android {
 
 dependencies {
     implementation(projects.featureRpcBase)
+    implementation(libs.lifecycle.runtime.compose)
     implementation (libs.material.icons.extended)
 }

@@ -18,13 +18,20 @@ android {
             useSupportLibrary = true
         }
     }
-    // Release signing: set CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS and CM_KEY_PASSWORD
-    // (Codemagic sets them for you) to sign with YOUR key. Without them, release builds use the debug key.
-    signingConfigs {
-        val ksPath = System.getenv("CM_KEYSTORE_PATH")
-        if (!ksPath.isNullOrBlank()) {
+    // Release builds must use the permanent project signing key. Never fall back to
+    // the debug key, which would prevent users from installing future updates.
+    val releaseSigningValues = listOf(
+        System.getenv("CM_KEYSTORE_PATH"),
+        System.getenv("CM_KEYSTORE_PASSWORD"),
+        System.getenv("CM_KEY_ALIAS"),
+        System.getenv("CM_KEY_PASSWORD"),
+    )
+    val hasReleaseSigning = releaseSigningValues.all { !it.isNullOrBlank() }
+
+    if (hasReleaseSigning) {
+        signingConfigs {
             create("presly") {
-                storeFile = file(ksPath)
+                storeFile = file(System.getenv("CM_KEYSTORE_PATH")!!)
                 storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("CM_KEY_ALIAS")
                 keyPassword = System.getenv("CM_KEY_PASSWORD")
@@ -33,7 +40,9 @@ android {
     }
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("presly") ?: signingConfigs.getByName("debug")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("presly")
+            }
             isShrinkResources = true
             isMinifyEnabled = true
         }
@@ -81,3 +90,21 @@ dependencies {
     implementation (libs.androidx.material)
     implementation (libs.material3.windows.size)
 }
+val validateReleaseSigning = tasks.register("validateReleaseSigning") {
+    doLast {
+        val required = listOf(
+            "CM_KEYSTORE_PATH",
+            "CM_KEYSTORE_PASSWORD",
+            "CM_KEY_ALIAS",
+            "CM_KEY_PASSWORD",
+        )
+        val missing = required.filter { System.getenv(it).isNullOrBlank() }
+        check(missing.isEmpty()) {
+            "Release signing is not configured. Missing: ${missing.joinToString()}. " +
+                "Configure the permanent keystore used for previous Presly releases."
+        }
+    }
+}
+
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
+    .configureEach { dependsOn(validateReleaseSigning) }

@@ -153,15 +153,17 @@ internal fun ComponentActivity.Presly(
                     }
                 }
 
-                val showBadge = release
+                val latestRelease = (state as? com.sandip.presly.feature_home.HomeScreenState.LoadingCompleted)
+                    ?.release ?: release
+                val showBadge = latestRelease
                     ?.toVersion()
                     ?.whetherNeedUpdate(BuildConfig.VERSION_NAME.toVersion())
                     ?: false
                 Home(
                     state = state,
                     checkForUpdates = {
-                        if (release != null && release.toVersion() > BuildConfig.VERSION_NAME.toVersion()) {
-                            viewModel.setReleaseFromPrefs(release)
+                        if (latestRelease != null && latestRelease.toVersion() > BuildConfig.VERSION_NAME.toVersion()) {
+                            viewModel.setReleaseFromPrefs(latestRelease)
                         } else {
                             viewModel.getLatestUpdate()
                         }

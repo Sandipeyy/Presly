@@ -47,8 +47,8 @@ jobs:
         shell: bash
         run: |
           if [[ -z "$KEYSTORE_BASE64" ]]; then
-            echo "No release keystore configured; app/build.gradle.kts will use its existing debug-signing fallback."
-            exit 0
+            echo "::error::Release signing is not configured. Add PRESLY_KEYSTORE_BASE64, PRESLY_KEYSTORE_PASSWORD, PRESLY_KEY_ALIAS and PRESLY_KEY_PASSWORD repository secrets before building a release."
+            exit 1
           fi
 
           if [[ -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
