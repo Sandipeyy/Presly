@@ -1,18 +1,5 @@
-/*
- *
- *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * LoginScreen.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
- *
- */
-
 package com.sandip.presly.feature_profile.ui.login
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -30,7 +17,6 @@ import com.sandip.presly.ui.components.BackButton
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
-@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun LoginScreen(
     onCompleted: () -> Unit,
@@ -38,10 +24,9 @@ fun LoginScreen(
 ) {
     var uiState: LoginUiState by remember { mutableStateOf(LoginUiState.InitialState) }
     var storageError by remember { mutableStateOf(false) }
+    var loginError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val modalBottomSheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true
-    )
+    val modalBottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -53,9 +38,7 @@ fun LoginScreen(
         }
     ) { paddingValues ->
         Box(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize(),
+            modifier = Modifier.padding(paddingValues).fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             when (uiState) {
@@ -63,33 +46,31 @@ fun LoginScreen(
 
                 LoginUiState.OnLoginClicked -> {
                     ModalBottomSheet(
-                        onDismissRequest = {
-                            uiState = LoginUiState.InitialState
-                        },
+                        onDismissRequest = { uiState = LoginUiState.InitialState },
                         sheetState = modalBottomSheetState,
                         dragHandle = { BottomSheetDefaults.DragHandle() }
                     ) {
                         DiscordLoginWebView { token ->
-                            try {
-                                Prefs[TOKEN] = token
-                            } catch (_: Exception) {
-                                storageError = true
-                                return@DiscordLoginWebView
-                            }
+                            if (uiState == LoginUiState.OnLoginCompleted) return@DiscordLoginWebView
+                            uiState = LoginUiState.OnLoginCompleted
                             scope.launch {
-                                modalBottomSheetState.hide()
-                                uiState = LoginUiState.OnLoginCompleted
-                                getUserInfo(token) {
+                                try {
+                                    // Verify the token with Discord before replacing a previously saved session.
+                                    getUserInfo(token)
+                                    Prefs[TOKEN] = token
+                                    modalBottomSheetState.hide()
                                     onCompleted()
+                                } catch (error: Exception) {
+                                    loginError = error.message
+                                        ?: "Discord login could not be completed. Please try again."
+                                    uiState = LoginUiState.InitialState
                                 }
                             }
                         }
                     }
                 }
 
-                LoginUiState.OnLoginCompleted -> {
-                    CircularProgressIndicator()
-                }
+                LoginUiState.OnLoginCompleted -> CircularProgressIndicator()
             }
 
             DiscordLoginButton(
@@ -103,9 +84,18 @@ fun LoginScreen(
                     title = { Text("Secure storage unavailable") },
                     text = { Text("Presly could not securely save your Discord token. Your existing login data has been kept. Please restart the app and try again.") },
                     confirmButton = {
-                        TextButton(onClick = { storageError = false }) {
-                            Text("OK")
-                        }
+                        TextButton(onClick = { storageError = false }) { Text("OK") }
+                    }
+                )
+            }
+
+            loginError?.let { message ->
+                AlertDialog(
+                    onDismissRequest = { loginError = null },
+                    title = { Text("Discord login failed") },
+                    text = { Text(message) },
+                    confirmButton = {
+                        TextButton(onClick = { loginError = null }) { Text("OK") }
                     }
                 )
             }
@@ -116,8 +106,5 @@ fun LoginScreen(
 @Preview
 @Composable
 fun LoginScreenPreview() {
-    LoginScreen(
-        onCompleted = {},
-        onBackPressed = {}
-    )
+    LoginScreen(onCompleted = {}, onBackPressed = {})
 }

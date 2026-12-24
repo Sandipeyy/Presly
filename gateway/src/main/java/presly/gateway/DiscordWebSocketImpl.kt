@@ -68,6 +68,8 @@ open class DiscordWebSocketImpl(
 
     /** The profile screen's one-off socket turns this off so it does not overwrite the status of the real presence connection. */
     protected open val reportsStatus: Boolean get() = true
+    /** Called when Discord closes the socket with a non-recoverable authentication/session error. */
+    protected open fun onConnectionRejected(code: Int?) {}
     private fun status(state: GatewayState, note: String = "") { if (reportsStatus) RpcStatus.setGateway(state, note) }
 
     private val client: HttpClient = HttpClient {
@@ -121,6 +123,7 @@ open class DiscordWebSocketImpl(
             if (GatewayRules.isFatal(closeCode)) {
                 logger.e("Gateway", GatewayRules.describeFatal(closeCode!!))
                 status(GatewayState.REJECTED, GatewayRules.describeFatal(closeCode))
+                onConnectionRejected(closeCode)
                 closedForGood = true
                 break
             }
