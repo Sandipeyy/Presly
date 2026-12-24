@@ -24,13 +24,10 @@ fun GamesResponse.toGame(): Game {
     val normalizedLabel = label.trim().lowercase()
 
     val platform = when (normalizedLabel) {
-        "nintendo" -> Constants.NINTENDO
+        "nintendo", "nintendo-switch" -> Constants.NINTENDO
         "wii" -> Constants.WII_U
         "nintendo-3ds" -> Constants.NINTENDO_3DS
-        "nintendo-switch" -> "Nintendo Switch"
-        "xbox", "xbox-one" -> if (normalizedLabel == "xbox") Constants.XBOX else "Xbox One"
-        "xbox-series-x" -> "Xbox Series X"
-        "xbox-series-s" -> "Xbox Series S"
+        "xbox", "xbox-one", "xbox-series-x", "xbox-series-s" -> Constants.XBOX
         "playstation-4", "ps4" -> "PlayStation 4"
         "playstation-5", "ps5" -> "PlayStation 5"
         else -> normalizedLabel
@@ -43,10 +40,10 @@ fun GamesResponse.toGame(): Game {
     }
 
     val platformIcon = when (normalizedLabel) {
-        "nintendo" -> Constants.NINTENDO_LINK
+        "nintendo", "nintendo-switch" -> Constants.NINTENDO_LINK
         "wii" -> Constants.WII_U_LINK
         "nintendo-3ds" -> Constants.N3DS_LINK
-        "xbox" -> Constants.XBOX_LINK
+        "xbox", "xbox-one", "xbox-series-x", "xbox-series-s" -> Constants.XBOX_LINK
         else -> ""
     }
 

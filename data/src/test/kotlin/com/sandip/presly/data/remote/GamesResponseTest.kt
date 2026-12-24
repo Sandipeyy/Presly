@@ -23,6 +23,23 @@ class GamesResponseTest {
     }
 
     @Test
+    fun `new console labels map to Discord supported platform names`() {
+        val cases = listOf(
+            "nintendo-switch" to Constants.NINTENDO,
+            "xbox-one" to Constants.XBOX,
+            "xbox-series-x" to Constants.XBOX,
+            "xbox-series-s" to Constants.XBOX,
+            "playstation-4" to "PlayStation 4",
+            "playstation-5" to "PlayStation 5"
+        )
+
+        cases.forEach { (label, expectedPlatform) ->
+            val game = GamesResponse(label = label, title = "Example").toGame()
+            assertEquals(expectedPlatform, game.platform)
+        }
+    }
+
+    @Test
     fun `unknown platform does not become xbox`() {
         val game = GamesResponse(label = "playstation-5", title = "Example").toGame()
 
