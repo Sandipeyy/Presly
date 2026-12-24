@@ -40,7 +40,7 @@ npm install
 npm test
 ```
 
-The tests cover route handling, current and legacy platform mapping, duplicate titles, artwork URL validation, caching, and upstream failures. They use mocked RAWG responses and do not require an API key or Cloudflare account.
+The tests cover the API root and health routes, current and legacy platform mapping, duplicate titles, artwork URL validation, caching, and upstream failures. They use mocked RAWG responses and do not require an API key or Cloudflare account.
 
 ## Deploy
 

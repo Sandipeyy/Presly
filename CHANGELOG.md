@@ -6,13 +6,14 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ### Added
 - Added regression coverage for every supported RAWG console slug and its Android response label.
-- Added a root API endpoint with service status, provider, and route information.
+- Added a root API endpoint with service status, provider, and route information, with regression coverage.
 - Added a clickable RAWG attribution to the console game catalogue screen in preparation for the new data source.
 - Added an update prompt and notification when a newer release is available.
 - Added a Cloudflare Worker for the console game catalogue, using RAWG as its planned data source.
 - Added tests for version comparison and gateway reconnect rules.
 
 ### Improved
+- Worker tests now create a fresh response for each parallel RAWG feed, avoiding reuse of consumed response bodies.
 - Game titles are normalized consistently before duplicate detection, including Unicode compatibility characters and unusual spaces.
 - Duplicate game records now keep the best available RAWG artwork, preferring a primary image over an additional image without extra requests.
 - Game catalogue requests now report HTTP and decoding failures instead of treating them as an empty catalogue, and cancelled requests remain cancelled.
@@ -44,6 +45,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - App detection restarts in place and resets fallback state on each run.
 
 ### Fixed
+- Corrected README licence links to match the repository's uppercase `LICENSE` filename.
 - Prevented distinct edition titles from being collapsed by the catalogue's duplicate matching.
 - Release builds no longer fall back to the debug signing key.
 - Version comparison handles multi-digit and prerelease versions.

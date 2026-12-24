@@ -6,7 +6,7 @@
 
 **Be present.** A Discord Rich Presence manager for Android, written in Kotlin.
 
-[![License: GPL v3](https://img.shields.io/badge/license-GPL%20v3-02052A?style=flat-square)](License)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL%20v3-02052A?style=flat-square)](LICENSE)
 ![Platform](https://img.shields.io/badge/Android-8.0%2B-02052A?style=flat-square&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-02052A?style=flat-square&logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-02052A?style=flat-square&logo=jetpackcompose&logoColor=white)
@@ -131,5 +131,5 @@ Anything you contribute is released under the GPL v3, like the rest of the proje
 
 ## Licence
 
-[GNU General Public License v3.0](License). Copyright belongs to the original authors and contributors of Kizzy and to the Presly contributors. Anything
+[GNU General Public License v3.0](LICENSE). Copyright belongs to the original authors and contributors of Kizzy and to the Presly contributors. Anything
 built from this code must stay open source under the same licence.

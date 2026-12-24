@@ -30,6 +30,24 @@ describe("game catalogue worker", () => {
     vi.unstubAllGlobals();
   });
 
+  it("returns service information from the API root without calling RAWG", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/"), env);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      name: "Presly API",
+      status: "ok",
+      provider: "RAWG",
+      endpoints: {
+        health: "/health",
+        games: "/games",
+      },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("returns a healthy status without calling RAWG", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -61,7 +79,7 @@ describe("game catalogue worker", () => {
   });
 
   it("maps supported platforms and returns the existing Android shape", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+    const fetchMock = vi.fn().mockImplementation(() => rawgResponse([
       {
         name: "  Example   Game ",
         background_image: "https://media.example/game.jpg",
@@ -207,7 +225,7 @@ describe("game catalogue worker", () => {
   });
 
   it("removes duplicate titles regardless of RAWG slug or letter case", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => rawgResponse([
       {
         name: "Same Game",
         background_image: "https://media.example/xbox.jpg",
@@ -232,7 +250,7 @@ describe("game catalogue worker", () => {
 
 
   it("normalizes Unicode compatibility characters and spaces before deduplication", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+    const fetchMock = vi.fn().mockImplementation(() => rawgResponse([
       {
         name: "Ｆｉｎａｌ　Ｆａｎｔａｓｙ VII",
         platforms: [{ platform: { slug: "xbox-series-x" } }],
@@ -255,7 +273,7 @@ describe("game catalogue worker", () => {
   });
 
   it("does not merge titles with distinct edition subtitles", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+    const fetchMock = vi.fn().mockImplementation(() => rawgResponse([
       {
         name: "Example Game",
         platforms: [{ platform: { slug: "playstation-5" } }],
@@ -275,7 +293,7 @@ describe("game catalogue worker", () => {
   });
 
   it("uses additional RAWG artwork when the primary image is unavailable", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+    const fetchMock = vi.fn().mockImplementation(() => rawgResponse([
       {
         name: "Additional Artwork Game",
         background_image: "http://media.example/insecure.jpg",
@@ -334,7 +352,7 @@ describe("game catalogue worker", () => {
   });
 
   it("upgrades additional artwork when a primary image appears in another record", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+    const fetchMock = vi.fn().mockImplementation(() => rawgResponse([
       {
         name: "Artwork Upgrade Game",
         background_image_additional: "https://media.example/additional.jpg",
@@ -386,7 +404,7 @@ describe("game catalogue worker", () => {
   });
 
   it("ignores malformed platform entries and inherited object keys", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => rawgResponse([
       {
         name: "Safe Game",
         platforms: [
@@ -442,7 +460,7 @@ describe("game catalogue worker", () => {
 
   it("continues when the cache cannot be read", async () => {
     cache.match.mockRejectedValue(new Error("cache unavailable"));
-    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+    const fetchMock = vi.fn().mockImplementation(() => rawgResponse([
       { name: "Fresh Game", platforms: [{ platform: { slug: "playstation-5" } }] },
     ]));
     vi.stubGlobal("fetch", fetchMock);
@@ -457,7 +475,7 @@ describe("game catalogue worker", () => {
 
   it("returns fresh data when the cache cannot store it", async () => {
     cache.put.mockRejectedValue(new Error("cache unavailable"));
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => rawgResponse([
       { name: "Fresh Game", platforms: [{ platform: { slug: "playstation-5" } }] },
     ])));
 
