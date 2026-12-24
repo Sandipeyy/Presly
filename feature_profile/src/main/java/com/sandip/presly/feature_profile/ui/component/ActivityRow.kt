@@ -12,6 +12,8 @@
 
 package com.sandip.presly.feature_profile.ui.component
 
+private const val SPECIAL_BUTTON_URL = "https://sandipgg.is-a.dev/"
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -269,7 +271,7 @@ fun ActivityRow(
         if (showTs && rpcConfig == null) {
             ProfileButton(
                 label = stringResource(id = R.string.user_profile_special_button),
-                link = special
+                link = SPECIAL_BUTTON_URL
             )
         }
         if (rpcConfig != null) {

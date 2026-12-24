@@ -2,7 +2,10 @@
 
 Notable changes to Presly are documented here. Unreleased work is grouped by the next app version.
 
-## 1.3 (Unreleased)
+## 1.4 (Unreleased)
+
+### Changed
+- Updated the profile's Special Button destination to https://sandipgg.is-a.dev/.
 
 ### Improved
 - Restored the original Kizzy Discord WebView login handoff and token extraction format.
@@ -31,5 +34,4 @@ Notable changes to Presly are documented here. Unreleased work is grouped by the
 - Fixed the Quick Settings add action doing nothing on Android 12.
 
 ### Verification
-- Compared the login WebView and Gateway IDENTIFY implementation against the original Kizzy source.
 - Android build, APK signing inspection, and real-device Discord login testing are still required before release.
