@@ -142,4 +142,33 @@ describe("game catalogue worker", () => {
     expect(response).toBe(cached);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("continues when the cache cannot be read", async () => {
+    cache.match.mockRejectedValue(new Error("cache unavailable"));
+    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+      { name: "Fresh Game", platforms: [{ platform: { slug: "playstation-5" } }] },
+    ]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual([
+      { label: "playstation-5", link: null, title: "Fresh Game" },
+    ]);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("returns fresh data when the cache cannot store it", async () => {
+    cache.put.mockRejectedValue(new Error("cache unavailable"));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
+      { name: "Fresh Game", platforms: [{ platform: { slug: "playstation-5" } }] },
+    ])));
+
+    const response = await worker.fetch(request("/games"), env);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual([
+      { label: "playstation-5", link: null, title: "Fresh Game" },
+    ]);
+  });
+
 });
