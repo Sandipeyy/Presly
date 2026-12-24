@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.JsResult
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -14,38 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.viewinterop.AndroidView
 
 /*
- * Discord's WebView login follows the original Kizzy navigation-triggered
- * session handoff. Discord's app is a single-page application, so waiting
- * for onPageFinished and polling localStorage can miss the login transition.
+ * Keep the original Kizzy WebView handoff: after Discord navigates to /app,
+ * run the iframe localStorage snippet and receive its alert through WebChromeClient.
  */
-private const val READ_SESSION_SCRIPT = """
-    (function () {
-        var frame = document.createElement('iframe');
-        frame.style.display = 'none';
-        document.body.appendChild(frame);
-
-        var rawToken = null;
-        try {
-            rawToken = frame.contentWindow.localStorage.getItem('token');
-        } catch (error) {
-            rawToken = null;
-        }
-
-        if (!rawToken) {
-            window.alert('');
-            return;
-        }
-
-        var token = rawToken;
-        try {
-            token = JSON.parse(rawToken);
-        } catch (error) {
-            // Some Discord clients may store the token without JSON quoting.
-        }
-
-        window.alert(typeof token === 'string' ? token : '');
-    })();
-"""
+private const val JS_SNIPPET =
+    "javascript:(function()%7Bvar%20i%3Ddocument.createElement('iframe')%3Bdocument.body.appendChild(i)%3Balert(i.contentWindow.localStorage.token.slice(1,-1))%7D)()"
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -58,41 +30,28 @@ internal fun DiscordLoginWebView(onLoginCompleted: (String) -> Unit) {
             )
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.javaScriptCanOpenWindowsAutomatically = false
-            settings.setSupportMultipleWindows(false)
 
             if (android.os.Build.MANUFACTURER.equals(MOTOROLA, ignoreCase = true)) {
                 settings.userAgentString = SAMSUNG_USER_AGENT
             }
 
-            var extractionRequested = false
             var loginDelivered = false
 
-            fun interceptDiscordAppNavigation(url: String): Boolean {
+            fun handleDiscordNavigation(url: String): Boolean {
                 val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
                 if (!uri.host.equals("discord.com", ignoreCase = true)) return false
+                if (!uri.path.orEmpty().endsWith("/app")) return false
 
-                val path = uri.path.orEmpty()
-                val reachedDiscordApp = path == "/app" || path.startsWith("/channels/")
-                if (!reachedDiscordApp || extractionRequested || loginDelivered) return false
-
-                extractionRequested = true
                 stopLoading()
-                evaluateJavascript(READ_SESSION_SCRIPT, null)
-                return true
+                loadUrl(JS_SNIPPET)
+                visibility = View.GONE
+                return false
             }
 
             webViewClient = object : WebViewClient() {
                 @Deprecated("Deprecated in Java")
                 override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
-                    return interceptDiscordAppNavigation(url)
-                }
-
-                override fun shouldOverrideUrlLoading(
-                    view: WebView,
-                    request: WebResourceRequest
-                ): Boolean {
-                    return interceptDiscordAppNavigation(request.url.toString())
+                    return handleDiscordNavigation(url)
                 }
             }
 
@@ -103,8 +62,8 @@ internal fun DiscordLoginWebView(onLoginCompleted: (String) -> Unit) {
                     message: String,
                     result: JsResult
                 ): Boolean {
-                    val origin = runCatching { Uri.parse(url).host }.getOrNull()
-                    if (!origin.equals("discord.com", ignoreCase = true)) {
+                    val host = runCatching { Uri.parse(url).host }.getOrNull()
+                    if (!host.equals("discord.com", ignoreCase = true)) {
                         result.confirm()
                         return true
                     }
@@ -112,12 +71,11 @@ internal fun DiscordLoginWebView(onLoginCompleted: (String) -> Unit) {
                     val token = message.trim()
                     if (token.isNotEmpty() && !loginDelivered) {
                         loginDelivered = true
-                        visibility = View.GONE
                         onLoginCompleted(token)
                     } else if (token.isEmpty()) {
                         Toast.makeText(
                             context,
-                            "Discord signed in, but Presly could not read the session. Please try again.",
+                            "Discord did not return a session token. Please sign in again.",
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -134,4 +92,4 @@ internal fun DiscordLoginWebView(onLoginCompleted: (String) -> Unit) {
 
 private const val MOTOROLA = "motorola"
 private const val SAMSUNG_USER_AGENT =
-    "Mozilla/5.0 (Linux; Android 14; SM-S921U; Build/UP1A.231005.007) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.363"
+    "Mozilla/5.0 (Linux; Android 14; SM-S921U; Build/UP1A.231005.007) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.1 Mobile Safari/537.363"
