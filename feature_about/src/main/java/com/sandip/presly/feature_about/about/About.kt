@@ -36,6 +36,7 @@ const val github_Repository = "https://github.com/Sandipeyy/presly"
 const val github_Release = "$github_Repository/releases"
 const val github_Issues = "$github_Repository/issues/new"
 const val github_privacy_policy = "$github_Repository/blob/main/PRIVACY.md"
+const val discord_Profile = "https://discord.com/users/716445719807918160"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,6 +81,15 @@ fun About(
                     icon = Icons.Outlined.Description
                 ) {
                     openUrl(github_Repository)
+                }
+            }
+            item {
+                SettingItem(
+                    title = stringResource(id = R.string.discord_profile),
+                    description = stringResource(id = R.string.discord_profile_desc),
+                    icon = Icons.Outlined.Person
+                ) {
+                    openUrl(discord_Profile)
                 }
             }
             item {

@@ -232,4 +232,6 @@
     <string name="home_activity_idle" translatable="false">Nothing is showing on your profile</string>
     <string name="home_modes" translatable="false">Modes</string>
     <string name="home_links" translatable="false">Links</string>
+    <string name="discord_profile">Discord</string>
+    <string name="discord_profile_desc">Visit Discord profile</string>
 </resources>

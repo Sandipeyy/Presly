@@ -4,6 +4,9 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ## Unreleased
 
+### Added
+- Added the project Discord profile to the About links.
+
 ### Fixed
 - Discord login now reads both JSON-quoted and raw session values instead of trimming token characters.
 - The WebView confirms its JavaScript alert and reports when no login value was returned.
