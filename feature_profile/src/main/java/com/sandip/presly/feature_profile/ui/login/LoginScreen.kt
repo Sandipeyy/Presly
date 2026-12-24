@@ -14,6 +14,7 @@ import com.sandip.presly.feature_profile.ui.component.DiscordLoginWebView
 import com.sandip.presly.preference.Prefs
 import com.sandip.presly.preference.Prefs.TOKEN
 import com.sandip.presly.ui.components.BackButton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,9 +58,17 @@ fun LoginScreen(
                                 try {
                                     // Verify the token with Discord before replacing a previously saved session.
                                     getUserInfo(token)
-                                    Prefs[TOKEN] = token
+                                    try {
+                                        Prefs[TOKEN] = token
+                                    } catch (_: Exception) {
+                                        storageError = true
+                                        uiState = LoginUiState.InitialState
+                                        return@launch
+                                    }
                                     modalBottomSheetState.hide()
                                     onCompleted()
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
                                 } catch (error: Exception) {
                                     loginError = error.message
                                         ?: "Discord login could not be completed. Please try again."
