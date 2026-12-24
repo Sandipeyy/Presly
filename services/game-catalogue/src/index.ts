@@ -125,8 +125,12 @@ export default {
       method: "GET",
     });
     const cache = caches.default;
-    const cached = await cache.match(cacheKey);
-    if (cached) return cached;
+    try {
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+    } catch {
+      // A cache outage should not make the catalogue unavailable.
+    }
 
     const rawgUrl = new URL("https://api.rawg.io/api/games");
     rawgUrl.searchParams.set("key", env.RAWG_API_KEY);
@@ -156,7 +160,11 @@ export default {
         "Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}, s-maxage=${CACHE_TTL_SECONDS}`,
       });
 
-      await cache.put(cacheKey, response.clone());
+      try {
+        await cache.put(cacheKey, response.clone());
+      } catch {
+        // Return fresh data even when the cache cannot store it.
+      }
       return response;
     } catch {
       return json({ error: "Unable to load the game catalogue" }, 502);
