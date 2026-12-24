@@ -110,6 +110,38 @@ describe("game catalogue worker", () => {
     }
   });
 
+  it("fetches a second page only when a feed's first page is full", async () => {
+    const fullPage = Array.from({ length: 40 }, (_, index) => ({
+      name: `Page One Game ${index + 1}`,
+      platforms: [{ platform: { slug: "playstation-5" } }],
+    }));
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(rawgResponse(fullPage))
+      .mockResolvedValueOnce(rawgResponse([
+        { name: "Release Feed Game", platforms: [{ platform: { slug: "playstation-4" } }] },
+      ]))
+      .mockResolvedValueOnce(rawgResponse([
+        { name: "Page Two Game", platforms: [{ platform: { slug: "xbox-one" } }] },
+      ]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    const games = await response.json() as Array<{ title: string }>;
+    expect(response.status).toBe(200);
+    expect(games).toHaveLength(42);
+    expect(games.some((game) => game.title === "Page Two Game")).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const requestedPages = fetchMock.mock.calls.map(([url]) => {
+      const parsed = new URL(String(url));
+      return [parsed.searchParams.get("ordering"), parsed.searchParams.get("page")];
+    });
+    expect(requestedPages).toEqual([
+      ["-added", "1"],
+      ["-released", "1"],
+      ["-added", "2"],
+    ]);
+  });
+
   it("includes supported legacy consoles with distinct platform labels", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(rawgResponse([
