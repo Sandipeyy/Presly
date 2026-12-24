@@ -13,6 +13,7 @@
 package com.sandip.presly.feature_home
 
 import android.content.ComponentName
+import android.app.StatusBarManager
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.border
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Update
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DrawerValue
@@ -45,6 +47,7 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
@@ -68,6 +71,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -111,6 +115,7 @@ fun Home(
     var showUpdateDialog by remember {
         mutableStateOf(false)
     }
+    var showTileInstructions by remember { mutableStateOf(false) }
 
     LaunchedEffect(state) {
         val latest = (state as? HomeScreenState.LoadingCompleted)?.release
@@ -142,15 +147,32 @@ fun Home(
                     navigateToHome = { scope.launch { drawerState.close() } },
                     showPreslyQuickieRequestItem = !PreslyTileService.tileAdded.value,
                     onRequestAddTile = {
-                        val cn = ComponentName(ctx, PreslyTileService::class.java)
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            val sbm = ctx.getSystemService(android.app.StatusBarManager::class.java)
-                            sbm.requestAddTileService(
-                                    cn,
+                            val manager = ctx.getSystemService(StatusBarManager::class.java)
+                            if (manager != null) {
+                                manager.requestAddTileService(
+                                    ComponentName(ctx, PreslyTileService::class.java),
                                     ctx.getString(R.string.qs_tile_label),
-                                    android.graphics.drawable.Icon.createWithResource(ctx, R.drawable.ic_tile_play),
-                                    {}
-                            ) {}
+                                    android.graphics.drawable.Icon.createWithResource(
+                                        ctx,
+                                        R.drawable.ic_tile_play
+                                    ),
+                                    ContextCompat.getMainExecutor(ctx)
+                                ) { result ->
+                                    val message = when (result) {
+                                        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
+                                            "Presly tile added. Find it in Quick Settings."
+                                        StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                                            "Presly is already in your Quick Settings."
+                                        else -> "Tile was not added. You can try again from the drawer."
+                                    }
+                                    Toast.makeText(ctx, message, Toast.LENGTH_LONG).show()
+                                }
+                            } else {
+                                Toast.makeText(ctx, "Quick Settings tile requests are unavailable on this device.", Toast.LENGTH_LONG).show()
+                            }
+                        } else {
+                            showTileInstructions = true
                         }
                     },
                     navigateToProfile = navigateToProfile,
@@ -315,6 +337,28 @@ fun Home(
                 else -> {}
             }
         }
+    }
+
+    if (showTileInstructions) {
+        AlertDialog(
+            onDismissRequest = { showTileInstructions = false },
+            title = { Text("Add Presly to Quick Settings") },
+            text = {
+                Text(
+                    "On Android 12, tiles must be added manually:\n\n" +
+                        "1. Swipe down from the top twice to open Quick Settings.\n" +
+                        "2. Tap the pencil or Edit button.\n" +
+                        "3. Find Presly in the available tiles.\n" +
+                        "4. Drag it into your active tiles and tap Done.\n\n" +
+                        "Then open Quick Settings and tap Presly to choose an RPC."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showTileInstructions = false }) {
+                    Text("Got it")
+                }
+            }
+        )
     }
 }
 

@@ -60,7 +60,14 @@ class PreslyTileService : TileService() {
 
     override fun onTileAdded() {
         super.onTileAdded()
+        Prefs[Prefs.QS_TILE_ADDED] = true
         tileAdded.value = true
+    }
+
+    override fun onTileRemoved() {
+        super.onTileRemoved()
+        Prefs[Prefs.QS_TILE_ADDED] = false
+        tileAdded.value = false
     }
 
     private fun createRpcChoosingDialog(ctx: Context): Dialog {
@@ -127,7 +134,7 @@ class PreslyTileService : TileService() {
     }
 
     companion object {
-        val tileAdded = mutableStateOf(false)
+        val tileAdded = mutableStateOf(Prefs[Prefs.QS_TILE_ADDED, false])
     }
 }
 

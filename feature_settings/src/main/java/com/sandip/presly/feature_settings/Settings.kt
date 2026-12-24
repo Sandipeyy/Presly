@@ -220,7 +220,7 @@ fun RequestQsTile(
     ) {
         SettingsItemCard(
             title = "Add Quick Settings tile",
-            description = "Add a Presly shortcut to your notification shade.",
+            description = "Add Presly to your notification shade. On Android 12, use Edit tiles to add it manually.",
             icon = Icons.Outlined.Star,
         ) {
             onRequestAddTile()

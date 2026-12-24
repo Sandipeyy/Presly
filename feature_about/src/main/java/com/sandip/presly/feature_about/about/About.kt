@@ -1,12 +1,11 @@
 /*
  *
  *  ******************************************************************
- *  *  * Copyright (C) 2022
- *  *  * About.kt is part of Kizzy
- *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
- *  *  *****************************************************************
- *
+ *  * Copyright (C) 2022
+ *  * About.kt is part of Kizzy
+ *  * and can not be copied and/or distributed without the express
+ *  * permission of yzziK(Vaibhav)
+ *  *****************************************************************
  *
  */
 
@@ -26,31 +25,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.sandip.presly.resources.R
 import com.sandip.presly.ui.components.BackButton
-import com.sandip.presly.ui.components.preference.PreferencesHint
 import com.sandip.presly.ui.components.SettingItem
 import com.sandip.presly.feature_about.BuildConfig
-
-
 
 const val github_Repository = "https://github.com/Sandipeyy/presly"
 const val github_Release = "$github_Repository/releases"
 const val github_Issues = "$github_Repository/issues/new"
 const val github_privacy_policy = "$github_Repository/blob/main/PRIVACY.md"
-const val discord_Profile = "https://discord.com/users/716445719807918160"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun About(
-    onBackPressed: ()-> Unit,
+    onBackPressed: () -> Unit,
     navigateToCredits: () -> Unit
-){
+) {
     val uriHandler = LocalUriHandler.current
-    fun openUrl(url: String){
+    fun openUrl(url: String) {
         uriHandler.openUri(url)
     }
+
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -59,19 +54,18 @@ fun About(
                         style = MaterialTheme.typography.headlineLarge,
                     )
                 },
-                navigationIcon = { BackButton{ onBackPressed() } }
+                navigationIcon = { BackButton { onBackPressed() } }
             )
         }
-    ) {
-        LazyColumn(modifier = Modifier.padding(it)){
-
+    ) { padding ->
+        LazyColumn(modifier = Modifier.padding(padding)) {
             item {
-                PreferencesHint(
+                SettingItem(
                     title = stringResource(id = R.string.privacy_policy),
                     description = stringResource(id = R.string.privacy_policy_desc),
                     icon = Icons.Outlined.PrivacyTip
                 ) {
-                    uriHandler.openUri(github_privacy_policy)
+                    openUrl(github_privacy_policy)
                 }
             }
             item {
@@ -81,15 +75,6 @@ fun About(
                     icon = Icons.Outlined.Description
                 ) {
                     openUrl(github_Repository)
-                }
-            }
-            item {
-                SettingItem(
-                    title = stringResource(id = R.string.discord_profile),
-                    description = stringResource(id = R.string.discord_profile_desc),
-                    icon = Icons.Outlined.Person
-                ) {
-                    openUrl(discord_Profile)
                 }
             }
             item {
@@ -119,13 +104,12 @@ fun About(
                     navigateToCredits()
                 }
             }
-            item { 
+            item {
                 SettingItem(
                     title = stringResource(id = R.string.version),
                     description = BuildConfig.VERSION_NAME,
                     icon = Icons.Outlined.Info
-                ) {
-                }
+                ) { }
             }
         }
     }
@@ -134,7 +118,5 @@ fun About(
 @Preview
 @Composable
 fun AboutScreen() {
-    About(onBackPressed = {}) {
-
-    }
+    About(onBackPressed = {}) { }
 }
