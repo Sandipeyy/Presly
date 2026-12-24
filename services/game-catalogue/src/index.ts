@@ -195,6 +195,18 @@ export default {
       return json({ error: "Method not allowed" }, 405, { Allow: "GET" });
     }
 
+    if (url.pathname === "/") {
+      return json({
+        name: "Presly API",
+        status: "ok",
+        provider: "RAWG",
+        endpoints: {
+          health: "/health",
+          games: "/games",
+        },
+      });
+    }
+
     if (url.pathname === "/health") {
       return json({ status: "ok" });
     }
