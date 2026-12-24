@@ -44,7 +44,10 @@ function toPreslyPlatform(
   platforms: RawgPlatform[] | null | undefined
 ): { label: string; priority: number } | null {
   const supported = (platforms ?? [])
-    .map((entry) => entry?.platform?.slug?.toLowerCase())
+    .map((entry) => {
+      const slug = entry?.platform?.slug;
+      return typeof slug === "string" ? slug.toLowerCase() : undefined;
+    })
     .filter((slug): slug is string => Boolean(slug && Object.hasOwn(PLATFORM_PRIORITY, slug)))
     .sort((a, b) => PLATFORM_PRIORITY[a] - PLATFORM_PRIORITY[b]);
 
@@ -78,7 +81,9 @@ function toPreslyGames(results: RawgGame[]): PreslyGame[] {
   for (const game of results) {
     if (!game || typeof game !== "object") continue;
 
-    const title = game.name?.trim().replace(/\s+/g, " ");
+    const title = typeof game.name === "string"
+      ? game.name.trim().replace(/\s+/g, " ")
+      : "";
     const platform = toPreslyPlatform(game.platforms);
     const titleKey = title?.normalize("NFKC").toLowerCase();
 
