@@ -22,8 +22,25 @@ import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.viewinterop.AndroidView
 
-const val JS_SNIPPET =
-    "javascript:(function()%7Bvar%20i%3Ddocument.createElement('iframe')%3Bdocument.body.appendChild(i)%3Balert(i.contentWindow.localStorage.token.slice(1,-1))%7D)()"
+private const val TOKEN_EXTRACTION_SCRIPT = """
+    (function() {
+        var frame = document.createElement('iframe');
+        document.body.appendChild(frame);
+        var token = frame.contentWindow.localStorage.getItem('token');
+        frame.remove();
+        if (!token) {
+            alert('');
+            return;
+        }
+        try {
+            var parsed = JSON.parse(token);
+            if (typeof parsed === 'string') token = parsed;
+        } catch (_) {
+            // Discord may store the token as a raw string rather than JSON.
+        }
+        alert(token);
+    })()
+""".trimIndent()
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -45,7 +62,7 @@ internal fun DiscordLoginWebView(
                 ): Boolean {
                     stopLoading()
                     if (url.endsWith("/app")) {
-                        loadUrl(JS_SNIPPET)
+                        evaluateJavascript(TOKEN_EXTRACTION_SCRIPT, null)
                         visibility = View.GONE
                     }
                     return false
@@ -71,8 +88,17 @@ internal fun DiscordLoginWebView(
                     message: String,
                     result: JsResult,
                 ): Boolean {
-                    onLoginCompleted(message)
-                    visibility = View.GONE
+                    if (message.isNotBlank()) {
+                        onLoginCompleted(message)
+                        visibility = View.GONE
+                    } else {
+                        android.widget.Toast.makeText(
+                            view.context,
+                            "Could not read the Discord login session. Please try signing in again.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    result.confirm()
                     return true
                 }
             }
