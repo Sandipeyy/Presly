@@ -22,6 +22,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.PowerManager.WakeLock
+import android.os.SystemClock
 import com.sandip.presly.data.rpc.PreslyRPC
 import com.sandip.presly.data.utils.toRpcImage
 import com.sandip.presly.domain.model.rpc.RpcConfig
@@ -151,13 +152,18 @@ class CustomRpcService : Service() {
 
                 // A rejected Discord session cannot recover by retrying. Stop the
                 // foreground service instead of renewing its wake lock indefinitely.
+                var lastWakeLockRenewal = SystemClock.elapsedRealtime()
                 while (isActive) {
                     delay(GATEWAY_STATUS_CHECK_INTERVAL_MS)
                     if (RpcStatus.gateway.value == GatewayState.REJECTED) {
                         stopSelf(startId)
                         return@launch
                     }
-                    renewWakeLock()
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastWakeLockRenewal >= WAKELOCK_RENEW_INTERVAL_MS) {
+                        renewWakeLock()
+                        lastWakeLockRenewal = now
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -255,5 +261,6 @@ class CustomRpcService : Service() {
         const val WAKELOCK = "presly:CustomRPC"
         private const val WAKELOCK_TIMEOUT_MS = 10 * 60 * 1000L
         private const val GATEWAY_STATUS_CHECK_INTERVAL_MS = 1_000L
+        private const val WAKELOCK_RENEW_INTERVAL_MS = 8 * 60 * 1000L
     }
 }
