@@ -23,7 +23,7 @@ The worker keeps the Android response shape unchanged. It returns one supported 
 
 Game metadata and artwork URLs come from the RAWG API. The API key is a Cloudflare Worker secret; it must never be added to the Android app or committed to this repository.
 
-RAWG attribution and an active link to RAWG must be visible in the Presly game catalogue UI before this endpoint is used in a public app release. Review RAWG's current API terms before deployment:
+The console catalogue screen includes a clickable RAWG attribution link. Keep it visible whenever RAWG data or artwork is used. The app's games endpoint remains on its existing provider until this Worker has been deployed and verified. Review RAWG's current API terms before deployment:
 
 - https://rawg.io/apidocs
 - https://rawg.io/tos_api
