@@ -197,47 +197,32 @@ fun Home(
                         }
                     },
                     actions = {
-                        if (showBadge) {
+                        IconButton(
+                            onClick = { checkForUpdates() }
+                        ) {
                             BadgedBox(
                                 badge = {
-                                    Badge(
-                                        modifier = Modifier
-                                            .offset(8.dp, (-14).dp)
-                                            .size(8.dp)
-                                            .clip(CircleShape),
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = MaterialTheme.colorScheme.onError,
-                                    )
+                                    if (showBadge) {
+                                        Badge(
+                                            modifier = Modifier
+                                                .offset(8.dp, (-14).dp)
+                                                .size(8.dp)
+                                                .clip(CircleShape),
+                                            containerColor = MaterialTheme.colorScheme.error,
+                                            contentColor = MaterialTheme.colorScheme.onError,
+                                        )
+                                    }
                                 }
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Update,
-                                    contentDescription = "Update",
-                                    modifier = Modifier.clickable {
-                                        Toast.makeText(
-                                            ctx,
-                                            ctx.getString(R.string.update_check_for_update),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        checkForUpdates()
-                                        showUpdateDialog = true
+                                    contentDescription = if (showBadge) {
+                                        "Update available"
+                                    } else {
+                                        "Check for updates"
                                     }
                                 )
                             }
-                        } else {
-                            Icon(
-                                imageVector = Icons.Outlined.Update,
-                                contentDescription = "Update",
-                                modifier = Modifier.clickable {
-                                    Toast.makeText(
-                                        ctx,
-                                        ctx.getString(R.string.update_check_for_update),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    checkForUpdates()
-                                    showUpdateDialog = true
-                                }
-                            )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         IconButton(onClick = { navigateToProfile() }) {
@@ -258,7 +243,7 @@ fun Home(
                             } else {
                                 Icon(
                                     imageVector = Icons.Outlined.Person,
-                                    contentDescription = Icons.Default.Person.name,
+                                    contentDescription = "Profile",
                                 )
                             }
                         }
