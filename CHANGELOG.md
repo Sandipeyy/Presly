@@ -9,7 +9,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Added tests for version comparison and gateway reconnect rules.
 
 ### Improved
-- Custom RPC validates activity fields, links and party values before sending them.
+- Custom RPC configuration validation now lives in the domain module and has unit test coverage.
 - Custom RPC stops when Discord rejects the session instead of keeping its foreground service alive.
 - Custom RPC handles repeated starts and invalid configuration more safely.
 - Wake locks are time-limited while Custom RPC is active.

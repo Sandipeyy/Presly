@@ -26,6 +26,7 @@ import android.os.SystemClock
 import com.sandip.presly.data.rpc.PreslyRPC
 import com.sandip.presly.data.utils.toRpcImage
 import com.sandip.presly.domain.model.rpc.RpcConfig
+import com.sandip.presly.domain.model.rpc.validatedForPresence
 import com.sandip.presly.domain.status.GatewayState
 import com.sandip.presly.domain.status.RpcStatus
 import com.sandip.presly.feature_rpc_base.Constants
@@ -40,8 +41,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import java.net.URI
-import java.util.Locale
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -175,53 +174,6 @@ class CustomRpcService : Service() {
         return START_NOT_STICKY
     }
 
-
-    private fun RpcConfig.validatedForPresence(): RpcConfig? {
-        val activityName = name.trim().take(128)
-        if (activityName.isBlank()) return null
-
-        val currentParty = partyCurrentSize.toIntOrNull()
-        val maximumParty = partyMaxSize.toIntOrNull()
-        val hasValidParty = currentParty != null && maximumParty != null &&
-            currentParty > 0 && maximumParty > 0 && currentParty <= maximumParty
-
-        return copy(
-            name = activityName,
-            details = details.trim().take(128),
-            state = state.trim().take(128),
-            status = status.trim().lowercase(Locale.ROOT)
-                .takeIf { it in setOf("online", "idle", "dnd", "invisible") } ?: "online",
-            type = type.toIntOrNull()?.takeIf { it in 0..5 }?.toString() ?: "0",
-            platform = platform.trim().take(128),
-            timestampsStart = timestampsStart.toLongOrNull()?.takeIf { it > 0L }?.toString().orEmpty(),
-            timestampsStop = timestampsStop.toLongOrNull()?.takeIf { it > 0L }?.toString().orEmpty(),
-            partyCurrentSize = if (hasValidParty) currentParty.toString() else "",
-            partyMaxSize = if (hasValidParty) maximumParty.toString() else "",
-            button1 = button1.trim().take(32),
-            button1link = button1link.safeWebUrl().orEmpty().takeIf { button1.isNotBlank() }.orEmpty(),
-            button2 = button2.trim().take(32),
-            button2link = button2link.safeWebUrl().orEmpty().takeIf { button2.isNotBlank() }.orEmpty(),
-            largeText = largeText.trim().take(128),
-            smallText = smallText.trim().take(128),
-            url = url.safeStreamingUrl().orEmpty()
-        )
-    }
-
-    private fun String.safeWebUrl(): String? {
-        val value = trim()
-        if (value.isBlank()) return null
-        val uri = runCatching { URI(value) }.getOrNull() ?: return null
-        val scheme = uri.scheme?.lowercase(Locale.ROOT)
-        if (scheme !in setOf("http", "https") || uri.host.isNullOrBlank()) return null
-        return uri.toASCIIString()
-    }
-
-    private fun String.safeStreamingUrl(): String? {
-        val safeUrl = safeWebUrl() ?: return null
-        val host = URI(safeUrl).host.lowercase(Locale.ROOT)
-        val supported = listOf("twitch.tv", "youtube.com", "youtu.be")
-        return safeUrl.takeIf { supported.any { domain -> host == domain || host.endsWith(".$domain") } }
-    }
 
     private fun acquireWakeLock() {
         if (wakeLock == null) {
