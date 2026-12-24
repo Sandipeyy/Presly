@@ -32,13 +32,25 @@ const CATALOGUE_ORDERINGS = ["-added", "-released"] as const;
 // multiple entries with the same normalized title.
 const PLATFORM_PRIORITY: Record<string, number> = {
   "playstation-5": 1,
+  playstation5: 1,
   "xbox-series-x": 2,
   "xbox-series-s": 3,
   "nintendo-switch": 4,
   "playstation-4": 5,
+  playstation4: 5,
   "xbox-one": 6,
   "nintendo-3ds": 7,
   "wii-u": 8,
+  playstation3: 9,
+  xbox360: 10,
+  wii: 11,
+  "nintendo-ds": 12,
+  playstation2: 13,
+  psp: 14,
+  vita: 15,
+  gamecube: 16,
+  "game-boy-advance": 17,
+  xbox: 18,
 };
 
 function toPreslyPlatform(
@@ -55,12 +67,19 @@ function toPreslyPlatform(
   const selected = supported[0];
   if (!selected) return null;
 
-  let label = selected;
-  if (selected === "xbox-series-x" || selected === "xbox-series-s" || selected === "xbox-one") {
-    label = "xbox";
-  } else if (selected === "wii-u") {
-    label = "wii";
-  }
+  const labelAliases: Record<string, string> = {
+    playstation5: "playstation-5",
+    playstation4: "playstation-4",
+    "xbox-series-x": "xbox",
+    "xbox-series-s": "xbox",
+    "xbox-one": "xbox",
+    "wii-u": "wii-u",
+    playstation3: "playstation-3",
+    xbox360: "xbox-360",
+    playstation2: "playstation-2",
+    vita: "playstation-vita",
+  };
+  const label = labelAliases[selected] ?? selected;
 
   return { label, priority: PLATFORM_PRIORITY[selected] };
 }
