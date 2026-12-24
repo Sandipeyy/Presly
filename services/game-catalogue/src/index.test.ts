@@ -133,6 +133,33 @@ describe("game catalogue worker", () => {
     });
   });
 
+  it("merges artwork across the added and release feeds", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(rawgResponse([
+        {
+          name: "Cross-feed Game",
+          platforms: [{ platform: { slug: "xbox-series-x" } }],
+        },
+      ]))
+      .mockResolvedValueOnce(rawgResponse([
+        {
+          name: "Cross-feed Game",
+          background_image: "https://media.example/cover.jpg",
+          platforms: [{ platform: { slug: "playstation-5" } }],
+        },
+      ]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    await expect(response.json()).resolves.toEqual([
+      {
+        label: "playstation-5",
+        link: "https://media.example/cover.jpg",
+        title: "Cross-feed Game",
+      },
+    ]);
+  });
+
   it("ignores malformed platform entries and inherited object keys", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
       {
