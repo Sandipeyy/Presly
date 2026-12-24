@@ -5,7 +5,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 ## Unreleased
 
 ### Added
-- Added an update prompt and notification when a newer release is available.
+- Added a clickable RAWG attribution to the console game catalogue screen in preparation for the new data source.\n- Added an update prompt and notification when a newer release is available.
 - Added a Cloudflare Worker for the console game catalogue, using RAWG as its planned data source.
 - Added tests for version comparison and gateway reconnect rules.
 
