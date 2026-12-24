@@ -6,6 +6,8 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ### Added
 - Added the project Discord profile to the About links.
+- Added a direct link to Presly GitHub contributor history in Credits.
+- Kept the original Kizzy contributor list under a clearly labelled attribution section.
 
 ### Fixed
 - Discord login now reads both JSON-quoted and raw session values instead of trimming token characters.

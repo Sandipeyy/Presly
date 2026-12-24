@@ -68,6 +68,7 @@ const val materialColor = "https://github.com/material-foundation/material-color
 const val nintendoRepo = "https://github.com/ninstar/Rich-Presence-U"
 const val XboxRpc = "https://github.com/MrCoolAndroid/Xbox-Rich-Presence-Discord"
 const val monet = "https://github.com/Kyant0/Monet"
+const val preslyContributors = "https://github.com/Sandipeyy/Presly/graphs/contributors"
 
 val creditsList = listOf(
     Credit("Read You", GPL_V3, readYou),
@@ -119,7 +120,18 @@ fun Credits(state: CreditScreenState, onBackPressed: () -> Unit) {
                 }
             }
             item {
-                Subtitle(text = stringResource(id = R.string.contributors))
+                Subtitle(text = stringResource(id = R.string.kizzy_contributors))
+            }
+            item {
+                Subtitle(text = stringResource(id = R.string.presly_contributors))
+            }
+            item {
+                CreditItem(
+                    title = stringResource(id = R.string.presly_contributors),
+                    description = stringResource(id = R.string.presly_contributors_desc)
+                ) {
+                    openUrl(preslyContributors)
+                }
             }
             item {
                 when (state) {
