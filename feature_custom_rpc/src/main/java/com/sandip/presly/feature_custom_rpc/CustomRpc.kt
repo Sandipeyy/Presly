@@ -255,28 +255,28 @@ private fun RpcTextFieldsColumn(
         item {
             Text(
                 text = "Live preview",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp)
-                )
-                val previewType = when (uiState.rpcConfig.type.toIntOrNull() ?: 0) {
-                    1 -> context.getString(R.string.activity_streaming_title, uiState.rpcConfig.name)
-                    2 -> context.getString(R.string.activity_listening_title, uiState.rpcConfig.name)
-                    3 -> context.getString(R.string.activity_watching_title, uiState.rpcConfig.name)
-                    4 -> ""
-                    5 -> context.getString(R.string.activity_competiting_title, uiState.rpcConfig.name)
-                    else -> context.getString(R.string.activity_playing_title)
-                }
-                ProfileCard(
-                    user = Prefs.getUser(),
-                    padding = 16.dp,
-                    rpcConfig = uiState.rpcConfig,
-                    type = previewType,
-                    showTs = uiState.rpcConfig.timestampsStart.isNotBlank() ||
-                        uiState.rpcConfig.timestampsStop.isNotBlank()
-                )
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp)
+            )
+            val previewType = when (uiState.rpcConfig.type.toIntOrNull() ?: 0) {
+                1 -> context.getString(R.string.activity_streaming_title, uiState.rpcConfig.name)
+                2 -> context.getString(R.string.activity_listening_title, uiState.rpcConfig.name)
+                3 -> context.getString(R.string.activity_watching_title, uiState.rpcConfig.name)
+                4 -> ""
+                5 -> context.getString(R.string.activity_competiting_title, uiState.rpcConfig.name)
+                else -> context.getString(R.string.activity_playing_title)
             }
+            ProfileCard(
+                user = Prefs.getUser(),
+                padding = 16.dp,
+                rpcConfig = uiState.rpcConfig,
+                type = previewType,
+                showTs = uiState.rpcConfig.timestampsStart.isNotBlank() ||
+                    uiState.rpcConfig.timestampsStop.isNotBlank()
+            )
+        }
 
-            item {
+        item {
                 Text(
                     text = "Activity details",
                     style = MaterialTheme.typography.titleMedium,
