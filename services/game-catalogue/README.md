@@ -17,7 +17,7 @@ A small Cloudflare Worker that supplies the console game list used by Presly.
 ]
 ```
 
-The worker keeps the Android response shape unchanged. It returns one supported console platform per title because the current Android selection model identifies entries by game title. When a game supports several consoles, the worker uses a fixed preference order rather than returning duplicate titles. The catalogue includes current consoles and selected legacy systems: PlayStation 2/3/4/5, Xbox, Xbox 360/One/Series, Nintendo Switch, Wii/Wii U, Nintendo DS/3DS, GameCube, Game Boy Advance, PSP, and PlayStation Vita. The catalogue combines two RAWG result sets—recently added games and games ordered by release date—then merges duplicates. Artwork from either result set is retained when available.
+The worker keeps the Android response shape unchanged. It returns one supported console platform per title because the current Android selection model identifies entries by game title. When a game supports several consoles, the worker uses a fixed preference order rather than returning duplicate titles. The catalogue includes current consoles and selected legacy systems: PlayStation 2/3/4/5, Xbox, Xbox 360/One/Series, Nintendo Switch, Wii/Wii U, Nintendo DS/3DS, GameCube, Game Boy Advance, PSP, and PlayStation Vita. The catalogue combines two RAWG result sets—recently added games and games ordered by release date—then merges duplicates. Artwork from either result set is retained when available. If the primary image URL is missing or invalid, the worker can use RAWG’s additional background image when that field is supplied.
 
 ## Data source
 
