@@ -96,13 +96,24 @@ function toArtworkUrl(value: string | null | undefined): string | null {
   }
 }
 
-function toGameArtwork(game: RawgGame): string | null {
-  return toArtworkUrl(game.background_image)
-    ?? toArtworkUrl(game.background_image_additional);
+interface GameArtwork {
+  url: string;
+  quality: 1 | 2;
+}
+
+function toGameArtwork(game: RawgGame): GameArtwork | null {
+  const primary = toArtworkUrl(game.background_image);
+  if (primary) return { url: primary, quality: 2 };
+
+  const additional = toArtworkUrl(game.background_image_additional);
+  return additional ? { url: additional, quality: 1 } : null;
 }
 
 function toPreslyGames(results: Array<RawgGame | null>): PreslyGame[] {
-  const selectedGames = new Map<string, { game: PreslyGame; priority: number }>();
+  const selectedGames = new Map<
+    string,
+    { game: PreslyGame; priority: number; artworkQuality: 0 | 1 | 2 }
+  >();
 
   for (const game of results) {
     if (!game || typeof game !== "object") continue;
@@ -118,17 +129,33 @@ function toPreslyGames(results: Array<RawgGame | null>): PreslyGame[] {
     const current = selectedGames.get(titleKey);
     const artwork = toGameArtwork(game);
 
-    if (current && current.priority <= platform.priority) {
-      if (!current.game.link && artwork) current.game.link = artwork;
+    if (current) {
+      if (artwork && artwork.quality > current.artworkQuality) {
+        current.game.link = artwork.url;
+        current.artworkQuality = artwork.quality;
+      }
+
+      if (current.priority <= platform.priority) continue;
+
+      selectedGames.set(titleKey, {
+        priority: platform.priority,
+        artworkQuality: Math.max(current.artworkQuality, artwork?.quality ?? 0) as 0 | 1 | 2,
+        game: {
+          label: platform.label,
+          link: current.game.link,
+          title: current.game.title,
+        },
+      });
       continue;
     }
 
     selectedGames.set(titleKey, {
       priority: platform.priority,
+      artworkQuality: artwork?.quality ?? 0,
       game: {
         label: platform.label,
-        link: artwork ?? current?.game.link ?? null,
-        title: current?.game.title ?? title,
+        link: artwork?.url ?? null,
+        title,
       },
     });
   }

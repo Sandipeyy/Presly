@@ -262,6 +262,59 @@ describe("game catalogue worker", () => {
     ]);
   });
 
+  it("keeps primary artwork when a preferred platform only has an additional image", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(rawgResponse([
+        {
+          name: "Artwork Quality Game",
+          background_image_additional: "https://media.example/additional.jpg",
+          platforms: [{ platform: { slug: "playstation-5" } }],
+        },
+      ]))
+      .mockResolvedValueOnce(rawgResponse([
+        {
+          name: "Artwork Quality Game",
+          background_image: "https://media.example/primary.jpg",
+          platforms: [{ platform: { slug: "playstation-4" } }],
+        },
+      ]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    await expect(response.json()).resolves.toEqual([
+      {
+        label: "playstation-5",
+        link: "https://media.example/primary.jpg",
+        title: "Artwork Quality Game",
+      },
+    ]);
+  });
+
+  it("upgrades additional artwork when a primary image appears in another record", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+      {
+        name: "Artwork Upgrade Game",
+        background_image_additional: "https://media.example/additional.jpg",
+        platforms: [{ platform: { slug: "playstation-5" } }],
+      },
+      {
+        name: "Artwork Upgrade Game",
+        background_image: "https://media.example/primary.jpg",
+        platforms: [{ platform: { slug: "playstation-4" } }],
+      },
+    ]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    await expect(response.json()).resolves.toEqual([
+      {
+        label: "playstation-5",
+        link: "https://media.example/primary.jpg",
+        title: "Artwork Upgrade Game",
+      },
+    ]);
+  });
+
   it("merges artwork across the added and release feeds", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(rawgResponse([
