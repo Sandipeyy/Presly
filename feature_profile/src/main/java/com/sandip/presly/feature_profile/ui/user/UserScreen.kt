@@ -4,7 +4,7 @@
  *  *  * Copyright (C) 2022
  *  *  * UserScreen.kt is part of Kizzy
  *  *  *  and can not be copied and/or distributed without the express
- *  *  * permission of yzziK(Vaibhav)
+ *  *  *  permission of yzziK(Vaibhav)
  *  *  *****************************************************************
  *
  *
@@ -18,7 +18,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sandip.presly.domain.model.user.User
@@ -28,9 +27,6 @@ import com.sandip.presly.feature_profile.ui.component.ProfileNetworkError
 import com.sandip.presly.preference.Prefs
 import com.sandip.presly.resources.R
 import com.sandip.presly.ui.components.BackButton
-import com.sandip.presly.ui.components.shimmer.AnimatedShimmer
-import com.sandip.presly.ui.components.shimmer.ShimmerProfileCard
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,17 +35,15 @@ fun UserScreen(
     onBackPressed: () -> Unit,
     onLoggedOut: () -> Unit = {}
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val ctx = LocalContext.current
+    var showLogoutConfirmation by remember { mutableStateOf(false) }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = Modifier
-            .fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(title = { },
-                navigationIcon = { BackButton { onBackPressed() } })
+            TopAppBar(
+                title = { Text(text = stringResource(R.string.user_profile)) },
+                navigationIcon = { BackButton { onBackPressed() } }
+            )
         }
     ) { paddingValues ->
         Box(
@@ -65,7 +59,7 @@ fun UserScreen(
                             .fillMaxWidth()
                             .padding(10.dp)
                             .align(Alignment.TopCenter),
-                        error = (state.error)
+                        error = state.error
                     )
                     ProfileCard(state.user)
                 }
@@ -81,36 +75,42 @@ fun UserScreen(
                     Logout(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(10.dp),
+                            .padding(16.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                message = ctx.getString(R.string.are_you_sure),
-                                actionLabel = ctx.getString(R.string.yes),
-                                duration = SnackbarDuration.Short,
-                                withDismissAction = true
-                            ).run {
-                                when (this) {
-                                    SnackbarResult.ActionPerformed -> {
-                                        Prefs.remove(Prefs.TOKEN)
-                                        Prefs.remove(Prefs.USER_DATA)
-                                        Prefs.remove(Prefs.USER_ID)
-                                        Prefs.remove(Prefs.USER_BIO)
-                                        Prefs.remove(Prefs.USER_NITRO)
-                                        onLoggedOut()
-                                    }
-
-                                    SnackbarResult.Dismissed -> Unit
-                                }
-                            }
-
-                        }
-
+                        showLogoutConfirmation = true
                     }
                 }
             }
         }
+    }
+
+    if (showLogoutConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirmation = false },
+            title = { Text(stringResource(R.string.are_you_sure)) },
+            text = { Text(stringResource(R.string.logout_confirmation_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutConfirmation = false
+                        Prefs.remove(Prefs.TOKEN)
+                        Prefs.remove(Prefs.USER_DATA)
+                        Prefs.remove(Prefs.USER_ID)
+                        Prefs.remove(Prefs.USER_BIO)
+                        Prefs.remove(Prefs.USER_NITRO)
+                        onLoggedOut()
+                    }
+                ) {
+                    Text(stringResource(R.string.yes))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutConfirmation = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
@@ -130,6 +130,7 @@ val fakeUser = User(
     nitro = true,
     bio = "Hello 👋"
 )
+
 @Preview
 @Composable
 fun UserScreenPreview() {
@@ -138,6 +139,7 @@ fun UserScreenPreview() {
         onBackPressed = {},
     )
 }
+
 @Preview
 @Composable
 fun UserScreenPreview2() {
@@ -149,6 +151,7 @@ fun UserScreenPreview2() {
         onBackPressed = {}
     )
 }
+
 @Preview
 @Composable
 fun UserScreenPreview3() {

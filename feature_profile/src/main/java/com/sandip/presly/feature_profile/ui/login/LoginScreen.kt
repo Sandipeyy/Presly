@@ -36,18 +36,19 @@ fun LoginScreen(
     onCompleted: () -> Unit,
     onBackPressed: () -> Unit
 ) {
-    var buttonEnabledState by remember { mutableStateOf(true) }
     var uiState: LoginUiState by remember { mutableStateOf(LoginUiState.InitialState) }
     val scope = rememberCoroutineScope()
     val modalBottomSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     )
+
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(title = { },
-                navigationIcon = { BackButton { onBackPressed() } })
+            TopAppBar(
+                title = { },
+                navigationIcon = { BackButton { onBackPressed() } }
+            )
         }
     ) { paddingValues ->
         Box(
@@ -57,37 +58,37 @@ fun LoginScreen(
             contentAlignment = Alignment.Center
         ) {
             when (uiState) {
-                LoginUiState.InitialState -> {}
+                LoginUiState.InitialState -> Unit
+
                 LoginUiState.OnLoginClicked -> {
                     ModalBottomSheet(
                         onDismissRequest = {
                             uiState = LoginUiState.InitialState
                         },
                         sheetState = modalBottomSheetState,
-                        dragHandle = {
-                            BottomSheetDefaults.DragHandle()
-                        },
+                        dragHandle = { BottomSheetDefaults.DragHandle() }
                     ) {
-                        DiscordLoginWebView {
-                            Prefs[TOKEN] = it
+                        DiscordLoginWebView { token ->
+                            Prefs[TOKEN] = token
+                            uiState = LoginUiState.OnLoginCompleted
                             scope.launch {
                                 modalBottomSheetState.hide()
-                                uiState = LoginUiState.OnLoginCompleted
-                                getUserInfo(it, onInfoSaved = {
+                                getUserInfo(token) {
                                     onCompleted()
-                                })
+                                }
                             }
                         }
                     }
                 }
+
                 LoginUiState.OnLoginCompleted -> {
-                    buttonEnabledState = false
                     CircularProgressIndicator()
                 }
             }
+
             DiscordLoginButton(
                 onClick = { uiState = LoginUiState.OnLoginClicked },
-                enabled = buttonEnabledState
+                enabled = uiState != LoginUiState.OnLoginCompleted
             )
         }
     }
