@@ -1,34 +1,49 @@
 package com.sandip.presly.feature_profile.ui.component
 
 import android.annotation.SuppressLint
-import android.os.Handler
-import android.os.Looper
+import android.net.Uri
+import android.view.View
 import android.view.ViewGroup
+import android.webkit.JsResult
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.viewinterop.AndroidView
-import org.json.JSONTokener
 
-private const val SESSION_POLL_INTERVAL_MS = 500L
-private const val SESSION_POLL_ATTEMPTS = 60
-
+/*
+ * Discord's WebView login follows the original Kizzy navigation-triggered
+ * session handoff. Discord's app is a single-page application, so waiting
+ * for onPageFinished and polling localStorage can miss the login transition.
+ */
 private const val READ_SESSION_SCRIPT = """
-    (function() {
+    (function () {
+        var frame = document.createElement('iframe');
+        frame.style.display = 'none';
+        document.body.appendChild(frame);
+
+        var rawToken = null;
         try {
-            var value = window.localStorage.getItem('token');
-            if (!value) return null;
-            try {
-                var parsed = JSON.parse(value);
-                if (typeof parsed === 'string') value = parsed;
-            } catch (_) {
-                // Discord may store the token as a raw string.
-            }
-            return value || null;
-        } catch (_) {
-            return null;
+            rawToken = frame.contentWindow.localStorage.getItem('token');
+        } catch (error) {
+            rawToken = null;
         }
+
+        if (!rawToken) {
+            window.alert('');
+            return;
+        }
+
+        var token = rawToken;
+        try {
+            token = JSON.parse(rawToken);
+        } catch (error) {
+            // Some Discord clients may store the token without JSON quoting.
+        }
+
+        window.alert(typeof token === 'string' ? token : '');
     })();
 """
 
@@ -50,49 +65,65 @@ internal fun DiscordLoginWebView(onLoginCompleted: (String) -> Unit) {
                 settings.userAgentString = SAMSUNG_USER_AGENT
             }
 
-            val handler = Handler(Looper.getMainLooper())
-            var attempts = 0
-            var extractionStarted = false
+            var extractionRequested = false
             var loginDelivered = false
 
-            val readSession = object : Runnable {
-                override fun run() {
-                    if (!isAttachedToWindow || loginDelivered) return
-                    evaluateJavascript(READ_SESSION_SCRIPT) { result ->
-                        if (!isAttachedToWindow || loginDelivered) return@evaluateJavascript
+            fun interceptDiscordAppNavigation(url: String): Boolean {
+                val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
+                if (!uri.host.equals("discord.com", ignoreCase = true)) return false
 
-                        val token = runCatching {
-                            JSONTokener(result).nextValue() as? String
-                        }.getOrNull()
+                val path = uri.path.orEmpty()
+                val reachedDiscordApp = path == "/app" || path.startsWith("/channels/")
+                if (!reachedDiscordApp || extractionRequested || loginDelivered) return false
 
-                        if (!token.isNullOrBlank()) {
-                            loginDelivered = true
-                            onLoginCompleted(token)
-                        } else if (++attempts < SESSION_POLL_ATTEMPTS) {
-                            handler.postDelayed(this, SESSION_POLL_INTERVAL_MS)
-                        } else {
-                            Toast.makeText(
-                                context,
-                                "Discord session could not be read. Please finish signing in and try again.",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-                }
+                extractionRequested = true
+                stopLoading()
+                evaluateJavascript(READ_SESSION_SCRIPT, null)
+                return true
             }
 
             webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView, url: String) {
-                    super.onPageFinished(view, url)
-                    val uri = runCatching { android.net.Uri.parse(url) }.getOrNull()
-                    val isDiscordApp = uri?.host == "discord.com" &&
-                        (uri.path == "/app" || uri.path?.startsWith("/channels/") == true)
+                @Deprecated("Deprecated in Java")
+                override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                    return interceptDiscordAppNavigation(url)
+                }
 
-                    if (isDiscordApp && !extractionStarted && !loginDelivered) {
-                        extractionStarted = true
-                        attempts = 0
-                        handler.post(readSession)
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: WebResourceRequest
+                ): Boolean {
+                    return interceptDiscordAppNavigation(request.url.toString())
+                }
+            }
+
+            webChromeClient = object : WebChromeClient() {
+                override fun onJsAlert(
+                    view: WebView,
+                    url: String,
+                    message: String,
+                    result: JsResult
+                ): Boolean {
+                    val origin = runCatching { Uri.parse(url).host }.getOrNull()
+                    if (!origin.equals("discord.com", ignoreCase = true)) {
+                        result.confirm()
+                        return true
                     }
+
+                    val token = message.trim()
+                    if (token.isNotEmpty() && !loginDelivered) {
+                        loginDelivered = true
+                        visibility = View.GONE
+                        onLoginCompleted(token)
+                    } else if (token.isEmpty()) {
+                        Toast.makeText(
+                            context,
+                            "Discord signed in, but Presly could not read the session. Please try again.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+
+                    result.confirm()
+                    return true
                 }
             }
 
