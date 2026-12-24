@@ -8,7 +8,7 @@ Presly runs on your Android device and does not require a Presly account. This p
 
 Presly stores preferences, saved presence configurations, profile information returned by Discord, the Discord session token, and diagnostic log entries on your device.
 
-The Discord token is sensitive account-access information. The current implementation stores it in the app's MMKV preferences without configuring MMKV encryption. Android's app sandbox provides some protection, but the token should not be considered encrypted at rest. Keep your device protected and do not share app data or diagnostic exports containing account information.
+The Discord token is stored in AndroidX EncryptedSharedPreferences, protected by a key held in Android Keystore. On upgrade, Presly copies an existing token from the legacy MMKV preference into encrypted storage and removes the plaintext copy only after the encrypted write succeeds. If secure-storage initialization or migration fails, the legacy value is retained rather than deleted; the app will not use that legacy value as an authentication token until secure storage is available. Keep your device protected and do not share app data or diagnostic exports containing account information.
 
 Diagnostic log entries are held in the app's in-memory log list (up to 300 entries); they are not a persistent log archive.
 

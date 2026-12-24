@@ -13,7 +13,6 @@
 package com.sandip.presly.preference
 
 import android.content.Context
-
 import com.sandip.presly.domain.model.release.Release
 import com.sandip.presly.domain.model.user.User
 import com.sandip.presly.preference.Prefs.isMediaAppEnabled
@@ -46,6 +45,7 @@ object Prefs {
             is Long -> kv.encode(key, value)
             else -> throw UnsupportedOperationException("Not yet implemented")
         }
+    }
 
     inline operator fun <reified T : Any> get(
         key: String,
@@ -55,12 +55,12 @@ object Prefs {
             return getSecureToken() as T
         }
         return when (T::class) {
-        String::class -> kv.decodeString(key, defaultValue as String? ?: "") as T
-        Int::class -> kv.decodeInt(key, defaultValue as? Int ?: -1) as T
-        Boolean::class -> kv.decodeBool(key, defaultValue as? Boolean ?: false) as T
-        Float::class -> kv.decodeFloat(key, defaultValue as? Float ?: -1f) as T
-        Long::class -> kv.decodeLong(key, defaultValue as? Long ?: -1) as T
-        else -> throw UnsupportedOperationException("Not yet implemented")
+            String::class -> kv.decodeString(key, defaultValue as String? ?: "") as T
+            Int::class -> kv.decodeInt(key, defaultValue as? Int ?: -1) as T
+            Boolean::class -> kv.decodeBool(key, defaultValue as? Boolean ?: false) as T
+            Float::class -> kv.decodeFloat(key, defaultValue as? Float ?: -1f) as T
+            Long::class -> kv.decodeLong(key, defaultValue as? Long ?: -1) as T
+            else -> throw UnsupportedOperationException("Not yet implemented")
         }
     }
 
