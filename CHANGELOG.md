@@ -12,6 +12,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Added tests for version comparison and gateway reconnect rules.
 
 ### Improved
+- Routed Android game catalogue requests to the Presly Worker while keeping shared API requests on the existing Kizzy service.
 - Matched the game catalogue Worker's Wrangler name to the deployed `presly` service.
 - Game artwork now falls back to RAWG’s additional background image when the primary image is missing or invalid, without making extra API requests.
 - The game catalogue fetches a second RAWG page only when a first page is full, expanding coverage while keeping normal refreshes to two provider requests and capping them at four.
@@ -47,5 +48,5 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ### Notes
 - Current app version: 1.0 (version code 1).
-- The RAWG catalogue Worker is deployed and `/games` has been verified; the Android app still uses its existing game API pending the separate URL switch.
+- The Android game catalogue now uses the deployed Presly RAWG Worker; shared API traffic remains on the existing Kizzy service.
 - Worker and Android build tests have not been run in this environment.
