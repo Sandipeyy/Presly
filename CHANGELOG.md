@@ -41,6 +41,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Update checks cancel older requests cleanly, and notification permission is requested only once.
 - Release tags are checked against the APK's configured app version before building.
 - Discord session tokens use encrypted local storage, with the old value kept if migration fails.
+- Removed the duplicate root-level `License` file and kept the canonical `LICENSE`.
 
 ### Notes
 - Current app version: 1.0 (version code 1).
