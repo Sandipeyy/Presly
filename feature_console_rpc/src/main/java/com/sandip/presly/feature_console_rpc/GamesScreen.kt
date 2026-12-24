@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -90,6 +92,7 @@ fun GamesScreen(
     }
 
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     var isConsoleRpcRunning by remember {
         mutableStateOf(serviceEnabled)
     }
@@ -211,6 +214,14 @@ fun GamesScreen(
                                 )
                             }
                         }
+                        Text(
+                            text = stringResource(R.string.rawg_attribution),
+                            modifier = Modifier
+                                .clickable { uriHandler.openUri("https://rawg.io") }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         LazyColumn {
                             items(state.games) { game ->
                                 SingleChoiceGameItem(
