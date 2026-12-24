@@ -16,7 +16,6 @@ import com.sandip.presly.data.BuildConfig
 import com.sandip.presly.data.remote.ApiService
 import com.sandip.presly.data.remote.Base
 import com.sandip.presly.data.remote.Discord
-import com.sandip.presly.data.remote.Games
 import com.sandip.presly.data.remote.Github
 import com.sandip.presly.data.remote.Imgur
 import com.sandip.presly.data.remote.ImgurApiService
@@ -45,11 +44,6 @@ object AppModule {
     @Singleton
     @Base
     fun provideBaseUrl() = BuildConfig.BASE_URL
-
-    @Provides
-    @Singleton
-    @Games
-    fun provideGamesBaseUrl() = BuildConfig.GAMES_API_BASE_URL
 
     @Provides
     @Singleton

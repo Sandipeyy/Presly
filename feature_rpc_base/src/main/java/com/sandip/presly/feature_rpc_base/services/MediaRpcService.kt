@@ -22,6 +22,8 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import com.sandip.presly.data.get_current_data.media.GetCurrentPlayingMedia
 import com.sandip.presly.data.rpc.PreslyRPC
 import com.sandip.presly.domain.interfaces.Logger
@@ -186,7 +188,7 @@ class MediaRpcService : Service() {
                     val nextController = sessions.firstOrNull()
                     currentMediaController?.unregisterCallback(mediaControllerCallback)
                     currentMediaController = nextController
-                    currentMediaController?.registerCallback(mediaControllerCallback)
+                    currentMediaController?.registerCallback(mediaControllerCallback, Handler(Looper.getMainLooper()))
                 }
                 updatePresence()
             } catch (e: CancellationException) {

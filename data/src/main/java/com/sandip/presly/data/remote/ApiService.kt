@@ -29,7 +29,6 @@ import javax.inject.Inject
 class ApiService @Inject constructor(
     private val client: HttpClient,
     @Base private val baseUrl: String,
-    @Games private val gamesBaseUrl: String,
     @Github private val githubBaseUrl: String,
 ) {
     suspend fun getImage(url: String) = requestResult {
@@ -55,7 +54,7 @@ class ApiService @Inject constructor(
 
     suspend fun getGames() = requestResult {
         client.get {
-            url("$gamesBaseUrl/games")
+            url("$baseUrl/games")
         }
     }
 
