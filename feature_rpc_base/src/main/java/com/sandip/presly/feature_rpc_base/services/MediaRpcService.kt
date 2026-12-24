@@ -172,9 +172,10 @@ class MediaRpcService : Service() {
 
     private val mediaControllerCallback = MediaControllerCallback()
 
-    private val activeSessionsListener: (List<MediaController>?) -> Unit = { sessions ->
-        onActiveSessionsChanged(sessions)
-    }
+    private val activeSessionsListener =
+        MediaSessionManager.OnActiveSessionsChangedListener { sessions ->
+            onActiveSessionsChanged(sessions)
+        }
 
     private fun onActiveSessionsChanged(
         mediaSessions: List<MediaController>?,
