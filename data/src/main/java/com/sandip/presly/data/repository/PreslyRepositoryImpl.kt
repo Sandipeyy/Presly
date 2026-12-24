@@ -56,8 +56,13 @@ class PreslyRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getGames(): List<Game> {
-        return api.getGames().getOrNull()?.body<List<GamesResponse>>()?.map { it.toGame() }
-            ?: emptyList()
+        val response = api.getGames().getOrThrow()
+        if (!response.status.isSuccess()) {
+            throw IllegalStateException(
+                "Game catalogue request failed (HTTP ${response.status.value})."
+            )
+        }
+        return response.body<List<GamesResponse>>().map { it.toGame() }
     }
 
     override suspend fun getUser(userid: String): User {
