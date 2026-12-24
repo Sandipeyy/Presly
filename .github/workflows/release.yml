@@ -40,7 +40,7 @@ jobs:
           else
             RELEASE_VERSION="${INPUT_VERSION#v}"
           fi
-          APP_VERSION="$(sed -n 's/^version-name = "\\([^"]*\\)"$/\\1/p' gradle/libs.versions.toml | head -n 1)"
+          APP_VERSION="$(awk -F '"' '/^version-name = / { print $2; exit }' gradle/libs.versions.toml)"
           if [[ -z "$APP_VERSION" || "$RELEASE_VERSION" != "$APP_VERSION" ]]; then
             echo "::error::Release tag/version ($RELEASE_VERSION) must match app version-name ($APP_VERSION) in gradle/libs.versions.toml."
             exit 1
