@@ -123,6 +123,29 @@ describe("game catalogue worker", () => {
     });
   });
 
+  it("ignores malformed platform entries and inherited object keys", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
+      {
+        name: "Safe Game",
+        platforms: [
+          null,
+          { platform: { slug: "toString" } },
+          { platform: { slug: "playstation-5" } },
+        ],
+      },
+      {
+        name: "Unsupported Prototype Key",
+        platforms: [{ platform: { slug: "constructor" } }],
+      },
+    ])));
+
+    const response = await worker.fetch(request("/games"), env);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual([
+      { label: "playstation-5", link: null, title: "Safe Game" },
+    ]);
+  });
+
   it("returns 502 when RAWG responds with an error", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("Unavailable", { status: 429 })));
 
