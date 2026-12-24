@@ -1,0 +1,145 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import worker from "./index";
+
+const cache = {
+  match: vi.fn(),
+  put: vi.fn(),
+};
+
+const env = { RAWG_API_KEY: "test-key" };
+
+function request(path: string, method = "GET") {
+  return new Request(`https://presly.example${path}`, { method });
+}
+
+function rawgResponse(results: unknown) {
+  return new Response(JSON.stringify({ results }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+describe("game catalogue worker", () => {
+  beforeEach(() => {
+    cache.match.mockReset().mockResolvedValue(undefined);
+    cache.put.mockReset().mockResolvedValue(undefined);
+    vi.stubGlobal("caches", { default: cache });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("returns a healthy status without calling RAWG", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/health"), env);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ status: "ok" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects methods other than GET", async () => {
+    const response = await worker.fetch(request("/games", "POST"), env);
+    expect(response.status).toBe(405);
+    expect(response.headers.get("Allow")).toBe("GET");
+  });
+
+  it("returns 404 for unknown routes", async () => {
+    const response = await worker.fetch(request("/unknown"), env);
+    expect(response.status).toBe(404);
+  });
+
+  it("reports a missing RAWG key without making an upstream request", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), { RAWG_API_KEY: "" });
+    expect(response.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("maps supported platforms and returns the existing Android shape", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
+      {
+        name: "  Example   Game ",
+        background_image: "https://media.example/game.jpg",
+        platforms: [
+          { platform: { slug: "playstation-4" } },
+          { platform: { slug: "playstation-5" } },
+        ],
+      },
+      {
+        name: "Another Game",
+        background_image: "http://media.example/unsafe.jpg",
+        platforms: [{ platform: { slug: "xbox-series-x" } }],
+      },
+      {
+        name: "Unsupported",
+        platforms: [{ platform: { slug: "pc" } }],
+      },
+    ])));
+
+    const response = await worker.fetch(request("/games"), env);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual([
+      {
+        label: "playstation-5",
+        link: "https://media.example/game.jpg",
+        title: "Example Game",
+      },
+      {
+        label: "xbox",
+        link: null,
+        title: "Another Game",
+      },
+    ]);
+    expect(response.headers.get("Cache-Control")).toContain("21600");
+    expect(cache.put).toHaveBeenCalledOnce();
+  });
+
+  it("removes duplicate titles regardless of RAWG slug or letter case", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
+      { name: "Same Game", platforms: [{ platform: { slug: "playstation-5" } }] },
+      { name: " same   game ", platforms: [{ platform: { slug: "xbox-series-x" } }] },
+    ])));
+
+    const response = await worker.fetch(request("/games"), env);
+    const games = await response.json() as Array<{ title: string }>;
+    expect(games).toHaveLength(1);
+    expect(games[0].title).toBe("Same Game");
+  });
+
+  it("returns 502 when RAWG responds with an error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("Unavailable", { status: 429 })));
+
+    const response = await worker.fetch(request("/games"), env);
+    expect(response.status).toBe(502);
+  });
+
+  it("returns 502 when RAWG returns an invalid payload", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ results: {} }))));
+
+    const response = await worker.fetch(request("/games"), env);
+    expect(response.status).toBe(502);
+  });
+
+  it("returns 502 when the upstream request throws", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network failure")));
+
+    const response = await worker.fetch(request("/games"), env);
+    expect(response.status).toBe(502);
+  });
+
+  it("serves a cached response without contacting RAWG", async () => {
+    const cached = new Response("[]", { status: 200 });
+    cache.match.mockResolvedValue(cached);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    expect(response).toBe(cached);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
