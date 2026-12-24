@@ -102,10 +102,10 @@ class MediaRpcService : Service() {
         try {
             mediaSessionManager = getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager
             mediaSessionManager.addOnActiveSessionsChangedListener(
-                ::activeSessionsListener,
+                activeSessionsListener,
                 ComponentName(this, NotificationListener::class.java)
             )
-            activeSessionsListener(null, false)
+            onActiveSessionsChanged(null, false)
         } catch (e: SecurityException) {
             logger.e("MediaRPC", "Notification access is not available; stopping media presence.")
             stopSelf()
@@ -137,6 +137,7 @@ class MediaRpcService : Service() {
                 if (playingMedia.name.isBlank()) {
                     logger.d("MediaRPC", "Updating RPC with empty data, stopping RPC")
                     preslyRPC.closeRPC()
+                    return
                 }
                 preslyRPC.updateRPC(playingMedia, enableTimestamps)
             }
@@ -171,7 +172,14 @@ class MediaRpcService : Service() {
 
     private val mediaControllerCallback = MediaControllerCallback()
 
-    private fun activeSessionsListener(mediaSessions: List<MediaController>?, isEvent: Boolean = true) {
+    private val activeSessionsListener: (List<MediaController>?) -> Unit = { sessions ->
+        onActiveSessionsChanged(sessions)
+    }
+
+    private fun onActiveSessionsChanged(
+        mediaSessions: List<MediaController>?,
+        isEvent: Boolean = true
+    ) {
         logger.d("MediaRPC", "Active sessions changed")
         schedulePresenceUpdate(if (isEvent) 1_500L else 0L, refreshSessions = true)
     }
@@ -243,7 +251,7 @@ class MediaRpcService : Service() {
 
     override fun onDestroy() {
         if (::mediaSessionManager.isInitialized) {
-            mediaSessionManager.removeOnActiveSessionsChangedListener(::activeSessionsListener)
+            mediaSessionManager.removeOnActiveSessionsChangedListener(activeSessionsListener)
         }
         currentMediaController?.unregisterCallback(mediaControllerCallback)
         presenceUpdateJob?.cancel()
