@@ -6,9 +6,14 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ### Added
 - Added an update prompt and notification when a newer release is available.
+- Added a Cloudflare Worker for the console game catalogue, using RAWG as its planned data source.
 - Added tests for version comparison and gateway reconnect rules.
 
 ### Improved
+- The game catalogue combines recently added titles with release-ordered results and removes duplicate entries before returning them to the app.
+- Game entries now retain available artwork when duplicate catalogue records are merged.
+- Missing or failed game and console images show the existing fallback image instead of an empty image area.
+- Console labels are normalized before they are converted into the app's game model.
 - Presence services now declare a foreground-service type that matches their monitoring and Discord connection work, rather than media playback.
 - Network requests now preserve coroutine cancellation instead of returning it as an ordinary failure.
 - Logging out clears both encrypted and any remaining legacy token storage.
@@ -34,4 +39,5 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ### Notes
 - Current app version: 1.0 (version code 1).
-- Android build and device testing are still pending.
+- The RAWG catalogue Worker is not deployed yet; the app still uses its existing game API.
+- Worker and Android build tests have not been run in this environment.
