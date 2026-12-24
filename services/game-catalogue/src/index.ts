@@ -90,7 +90,7 @@ function toPreslyGames(results: RawgGame[]): PreslyGame[] {
       game: {
         label: platform.label,
         link: toArtworkUrl(game.background_image),
-        title,
+        title: current?.game.title ?? title,
       },
     });
   }
