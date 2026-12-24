@@ -18,9 +18,13 @@ internal object SecureTokenStorage {
     @Volatile
     private var preferences: SharedPreferences? = null
 
+    @Volatile
+    private var legacyPreferences: MMKV? = null
+
     @Synchronized
-    fun initialize(context: Context, legacyPreferences: MMKV) {
+    fun initialize(context: Context, legacyPreferencesArg: MMKV) {
         if (preferences != null) return
+        legacyPreferences = legacyPreferences ?: legacyPreferencesArg
 
         try {
             val masterKey = MasterKey.Builder(context.applicationContext)
@@ -34,7 +38,7 @@ internal object SecureTokenStorage {
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
             )
 
-            val legacyToken = legacyPreferences.decodeString(Prefs.TOKEN, null)
+            val legacyToken = legacyPreferencesArg.decodeString(Prefs.TOKEN, null)
             val encryptedToken = encrypted.getString(TOKEN_KEY, null)
 
             if (encryptedToken.isNullOrEmpty() && !legacyToken.isNullOrEmpty()) {
@@ -44,7 +48,7 @@ internal object SecureTokenStorage {
 
             // Remove the plaintext copy only after encrypted storage is confirmed.
             if (!legacyToken.isNullOrEmpty()) {
-                legacyPreferences.removeValueForKey(Prefs.TOKEN)
+                legacyPreferencesArg.removeValueForKey(Prefs.TOKEN)
             }
             preferences = encrypted
         } catch (_: Exception) {
@@ -53,7 +57,11 @@ internal object SecureTokenStorage {
         }
     }
 
-    fun getToken(): String = preferences?.getString(TOKEN_KEY, null).orEmpty()
+    fun getToken(): String = try {
+        preferences?.getString(TOKEN_KEY, null).orEmpty()
+    } catch (_: Exception) {
+        ""
+    }
 
     fun setToken(token: String) {
         val store = checkNotNull(preferences) {
@@ -65,6 +73,11 @@ internal object SecureTokenStorage {
     }
 
     fun removeToken() {
-        preferences?.edit()?.remove(TOKEN_KEY)?.apply()
+        try {
+            preferences?.edit()?.remove(TOKEN_KEY)?.commit()
+        } finally {
+            // Logout must also clear an unmigrated plaintext token if encrypted storage failed to initialize.
+            legacyPreferences?.removeValueForKey(Prefs.TOKEN)
+        }
     }
 }

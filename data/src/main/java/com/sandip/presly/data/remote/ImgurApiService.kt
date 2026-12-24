@@ -14,6 +14,7 @@ package com.sandip.presly.data.remote
 
 import com.sandip.presly.data.rpc.Constants.APPLICATION_ID
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CancellationException
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.headers
@@ -31,7 +32,7 @@ class ImgurApiService @Inject constructor(
     @Discord private val discordBaseUrl: String,
     @Imgur private val imgurBaseUrl: String,
 ) {
-    suspend fun getImage(url: String, token: String) = runCatching {
+    suspend fun getImage(url: String, token: String) = requestResult {
         client.post {
             url("$discordBaseUrl/applications/$APPLICATION_ID/external-assets")
             headers {
@@ -42,7 +43,7 @@ class ImgurApiService @Inject constructor(
         }
     }
 
-    suspend fun uploadImage(file: File, clientId: String) = runCatching {
+    suspend fun uploadImage(file: File, clientId: String) = requestResult {
         client.post {
             url("$imgurBaseUrl/image")
             headers {
@@ -60,3 +61,12 @@ class ImgurApiService @Inject constructor(
         }
     }
 }
+
+private suspend inline fun <T> requestResult(crossinline request: suspend () -> T): Result<T> =
+    try {
+        Result.success(request())
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (error: Exception) {
+        Result.failure(error)
+    }
