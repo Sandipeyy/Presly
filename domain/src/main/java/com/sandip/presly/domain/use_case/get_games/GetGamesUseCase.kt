@@ -15,6 +15,7 @@ package com.sandip.presly.domain.use_case.get_games
 import com.sandip.presly.domain.model.Resource
 import com.sandip.presly.domain.model.Game
 import com.sandip.presly.domain.repository.PreslyRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import java.io.IOException
@@ -28,6 +29,8 @@ class GetGamesUseCase @Inject constructor(
             emit(Resource.Loading())
             val games = preslyRepository.getGames()
             emit(Resource.Success(games))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             emit(Resource.Error("Couldn't reach server. Check your internet connection."))
         } catch (e: Exception) {
