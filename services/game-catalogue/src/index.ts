@@ -73,7 +73,7 @@ function toPreslyGames(results: RawgGame[]): PreslyGame[] {
   const games: PreslyGame[] = [];
 
   for (const game of results) {
-    const title = game.name?.trim().replace(/\\s+/g, " ");
+    const title = game.name?.trim().replace(/\s+/g, " ");
     const label = toPreslyLabel(game.platforms);
     const titleKey = title?.normalize("NFKC").toLowerCase();
 
