@@ -11,6 +11,8 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ### Improved
 - The game catalogue combines recently added titles with release-ordered results and removes duplicate entries before returning them to the app.
+- Added catalogue mappings for legacy consoles, including PlayStation 2/3, Xbox 360, Wii, Nintendo DS, GameCube, Game Boy Advance, PSP, and PlayStation Vita.
+- Corrected Wii and Wii U labels so they are represented as separate platforms.
 - Game entries now retain available artwork when duplicate catalogue records are merged.
 - Missing or failed game and console images show the existing fallback image instead of an empty image area.
 - Console labels are normalized before they are converted into the app's game model.
