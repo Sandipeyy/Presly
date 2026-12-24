@@ -61,7 +61,7 @@ describe("game catalogue worker", () => {
   });
 
   it("maps supported platforms and returns the existing Android shape", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rawgResponse([
+    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
       {
         name: "  Example   Game ",
         background_image: "https://media.example/game.jpg",
@@ -80,6 +80,7 @@ describe("game catalogue worker", () => {
         platforms: [{ platform: { slug: "pc" } }],
       },
     ])));
+    vi.stubGlobal("fetch", fetchMock);
 
     const response = await worker.fetch(request("/games"), env);
     expect(response.status).toBe(200);
@@ -97,6 +98,15 @@ describe("game catalogue worker", () => {
     ]);
     expect(response.headers.get("Cache-Control")).toContain("21600");
     expect(cache.put).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const requestedOrderings = fetchMock.mock.calls
+      .map(([url]) => new URL(String(url)).searchParams.get("ordering"));
+    expect(requestedOrderings).toEqual(["-added", "-released"]);
+    for (const [url] of fetchMock.mock.calls) {
+      const parsed = new URL(String(url));
+      expect(parsed.searchParams.get("page_size")).toBe("40");
+      expect(parsed.searchParams.get("parent_platforms")).toBe("2,3,7");
+    }
   });
 
   it("removes duplicate titles regardless of RAWG slug or letter case", async () => {
@@ -190,7 +200,7 @@ describe("game catalogue worker", () => {
     await expect(response.json()).resolves.toEqual([
       { label: "playstation-5", link: null, title: "Fresh Game" },
     ]);
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("returns fresh data when the cache cannot store it", async () => {
