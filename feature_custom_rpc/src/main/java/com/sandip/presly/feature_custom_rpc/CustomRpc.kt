@@ -84,6 +84,7 @@ import com.sandip.presly.ui.components.RpcField
 import com.sandip.presly.ui.components.SwitchBar
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import java.net.URI
 
 @Composable
 fun CustomRPC(
@@ -382,6 +383,10 @@ private fun RpcTextFieldsColumn(
                 RpcField(
                     value = timestampsStart,
                     label = R.string.activity_start_timestamps,
+                    isError = timestampsStart.isNotBlank() &&
+                        (timestampsStart.toLongOrNull()?.let { it <= 0L } ?: true),
+                    errorMessage = "Enter a valid positive timestamp",
+
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     trailingIcon = {
                         Icon(
@@ -415,6 +420,15 @@ private fun RpcTextFieldsColumn(
                 RpcField(
                     value = timestampsStop,
                     label = R.string.activity_stop_timestamps,
+                    isError = timestampsStop.isNotBlank() &&
+                        ((timestampsStop.toLongOrNull()?.let { it <= 0L } ?: true) ||
+                            (timestampsStart.toLongOrNull() != null &&
+                                timestampsStop.toLongOrNull()?.let { it <= timestampsStart.toLong() } == true)),
+                    errorMessage = if (timestampsStop.toLongOrNull() != null &&
+                        timestampsStart.toLongOrNull() != null &&
+                        timestampsStop.toLong() <= timestampsStart.toLong()
+                    ) "End time must be after start time" else "Enter a valid positive timestamp",
+
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     trailingIcon = {
                         Icon(
@@ -565,9 +579,8 @@ private fun RpcTextFieldsColumn(
                     RpcField(
                         value = button1link,
                         label = R.string.activity_button1_url,
-                        isError = button1link.isNotBlank() &&
-                            !button1link.startsWith("https://") && !button1link.startsWith("http://"),
-                        errorMessage = "Enter a valid http or https URL"
+                        isError = button1link.isNotBlank() && !isValidHttpUrl(button1link),
+                        errorMessage = "Enter a complete HTTP or HTTPS URL"
                     ) {
                         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(button1link = it)))
                     }
@@ -589,9 +602,8 @@ private fun RpcTextFieldsColumn(
                     RpcField(
                         value = button2link,
                         label = R.string.activity_button2_url,
-                        isError = button2link.isNotBlank() &&
-                            !button2link.startsWith("https://") && !button2link.startsWith("http://"),
-                        errorMessage = "Enter a valid http or https URL"
+                        isError = button2link.isNotBlank() && !isValidHttpUrl(button2link),
+                        errorMessage = "Enter a complete HTTP or HTTPS URL"
                     ) {
                         onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(button2link = it)))
                     }
@@ -768,6 +780,16 @@ private fun RpcTextFieldsColumn(
             }
         }
     }
+}
+
+
+private fun isValidHttpUrl(value: String): Boolean {
+    return runCatching {
+        val uri = URI(value.trim())
+        (uri.scheme.equals("http", ignoreCase = true) ||
+            uri.scheme.equals("https", ignoreCase = true)) &&
+            !uri.host.isNullOrBlank()
+    }.getOrDefault(false)
 }
 
 @Preview
