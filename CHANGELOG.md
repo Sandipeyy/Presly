@@ -12,7 +12,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Added tests for version comparison and gateway reconnect rules.
 
 ### Improved
-- Game catalogue requests now report HTTP and decoding failures instead of treating them as an empty catalogue.
+- Game catalogue requests now report HTTP and decoding failures instead of treating them as an empty catalogue, and cancelled requests remain cancelled.
 - Retrying the game catalogue cancels the previous request and replaces results rather than duplicating entries.
 - Routed Android game catalogue requests to the Presly Worker while keeping shared API requests on the existing Kizzy service.
 - Matched the game catalogue Worker's Wrangler name to the deployed `presly` service.
