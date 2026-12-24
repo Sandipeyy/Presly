@@ -12,6 +12,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Custom RPC configuration validation now lives in the domain module and has unit test coverage.
 - Custom RPC stops when Discord rejects the session instead of keeping its foreground service alive.
 - Custom RPC handles repeated starts and invalid configuration more safely.
+- Media RPC no longer holds an indefinite wake lock, and media-session updates run asynchronously with permission-loss handling.
 - Wake locks are time-limited while Custom RPC is active.
 - Discord reconnects are guarded against duplicate starts, and presence is re-applied after a disconnect.
 - Discord connection status and shutdown handling are more reliable.

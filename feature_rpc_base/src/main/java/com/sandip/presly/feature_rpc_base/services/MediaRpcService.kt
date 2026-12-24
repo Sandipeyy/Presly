@@ -12,7 +12,6 @@
 
 package com.sandip.presly.feature_rpc_base.services
 
-import android.annotation.SuppressLint
 import android.app.*
 import android.content.ComponentName
 import android.content.Intent
@@ -23,8 +22,6 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
-import android.os.PowerManager
-import android.os.PowerManager.WakeLock
 import com.sandip.presly.data.get_current_data.media.GetCurrentPlayingMedia
 import com.sandip.presly.data.rpc.PreslyRPC
 import com.sandip.presly.domain.interfaces.Logger
@@ -56,7 +53,7 @@ class MediaRpcService : Service() {
     @Inject
     lateinit var logger: Logger
 
-    private var wakeLock: WakeLock? = null
+    private var presenceUpdateJob: Job? = null
 
     @Inject
     lateinit var notificationManager: NotificationManager
@@ -71,9 +68,10 @@ class MediaRpcService : Service() {
     @SuppressLint("WakelockTimeout")
     override fun onCreate() {
         super.onCreate()
-        val token = Prefs[TOKEN, ""]
-        if (token.isEmpty()) stopSelf()
-        setupWakeLock()
+        if (Prefs[TOKEN, ""].isEmpty()) {
+            stopSelf()
+            return
+        }
         val intent = Intent(this, MediaRpcService::class.java)
         intent.action = Constants.ACTION_STOP_SERVICE
         val pendingIntent = PendingIntent.getService(
@@ -168,21 +166,34 @@ class MediaRpcService : Service() {
 
     private fun activeSessionsListener(mediaSessions: List<MediaController>?, isEvent: Boolean = true) {
         logger.d("MediaRPC", "Active sessions changed")
+        schedulePresenceUpdate(if (isEvent) 1_500L else 0L, refreshSessions = true)
+    }
 
-        // For some reason, event is occasionally fired before session list is actually updated
-        if (isEvent) runBlocking { delay(1500) }
-
-        if (mediaSessions?.isNotEmpty() == true) {
-            currentMediaController?.unregisterCallback(mediaControllerCallback)
-            currentMediaController = mediaSessionManager.getActiveSessions(ComponentName(this, NotificationListener::class.java)).firstOrNull()
-            currentMediaController?.registerCallback(mediaControllerCallback)
-        } else {
-            currentMediaController?.unregisterCallback(mediaControllerCallback)
-            currentMediaController = null
+    private fun schedulePresenceUpdate(delayMs: Long = 1_000L, refreshSessions: Boolean = false) {
+        presenceUpdateJob?.cancel()
+        presenceUpdateJob = scope.launch {
+            try {
+                if (delayMs > 0L) delay(delayMs)
+                if (refreshSessions) {
+                    val sessions = mediaSessionManager.getActiveSessions(
+                        ComponentName(this@MediaRpcService, NotificationListener::class.java)
+                    )
+                    val nextController = sessions.firstOrNull()
+                    currentMediaController?.unregisterCallback(mediaControllerCallback)
+                    currentMediaController = nextController
+                    currentMediaController?.registerCallback(mediaControllerCallback)
+                }
+                updatePresence()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SecurityException) {
+                logger.e("MediaRPC", "Notification access was revoked; stopping media presence.")
+                preslyRPC.closeRPC()
+                stopSelf()
+            } catch (e: Exception) {
+                logger.e("MediaRPC", "Could not update media presence: ${e.message ?: e::class.java.simpleName}")
+            }
         }
-
-        scope.coroutineContext.cancelChildren()
-        scope.launch { updatePresence() }
     }
 
     private inner class MediaControllerCallback: MediaController.Callback() {
@@ -190,58 +201,46 @@ class MediaRpcService : Service() {
             super.onPlaybackStateChanged(state)
 
             // Cancel all previous jobs and start new job to prevent conflict/spam
-            scope.coroutineContext.cancelChildren()
-            scope.launch {
-                delay(1000)
-                updatePresence()
-            }
+            schedulePresenceUpdate()
         }
         override fun onMetadataChanged(metadata: MediaMetadata?) {
             super.onMetadataChanged(metadata)
 
-            scope.coroutineContext.cancelChildren()
-            scope.launch {
-                delay(1000)
-                updatePresence()
-            }
+            schedulePresenceUpdate()
         }
         override fun onSessionDestroyed() {
             super.onSessionDestroyed()
 
-            scope.coroutineContext.cancelChildren()
-            scope.launch { updatePresence() }
+            schedulePresenceUpdate(0L)
         }
-    }
-
-    @SuppressLint("WakelockTimeout")
-    private fun setupWakeLock() {
-        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
-        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "presly:MediaRPC")
-        wakeLock?.acquire()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        intent?.let {
-            it.action?.let { ac ->
-                if (ac == Constants.ACTION_STOP_SERVICE)
-                    stopSelf()
-                else if (ac == Constants.ACTION_RESTART_SERVICE) {
-                    stopSelf()
-                    startService(Intent(this, MediaRpcService::class.java))
-                }
+        if (Prefs[TOKEN, ""].isEmpty()) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+
+        when (intent?.action) {
+            Constants.ACTION_STOP_SERVICE -> {
+                stopSelf(startId)
+                return START_NOT_STICKY
+            }
+            Constants.ACTION_RESTART_SERVICE -> {
+                preslyRPC.closeRPC()
+                schedulePresenceUpdate(0L, refreshSessions = true)
             }
         }
-        return super.onStartCommand(intent, flags, startId)
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         mediaSessionManager.removeOnActiveSessionsChangedListener(::activeSessionsListener)
         currentMediaController?.unregisterCallback(mediaControllerCallback)
+        presenceUpdateJob?.cancel()
+        currentMediaController = null
         scope.cancel()
         preslyRPC.closeRPC()
-        wakeLock?.let {
-            if (it.isHeld) it.release()
-        }
         super.onDestroy()
     }
 
