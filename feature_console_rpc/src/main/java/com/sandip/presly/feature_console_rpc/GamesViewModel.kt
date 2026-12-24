@@ -43,17 +43,21 @@ class GamesViewModel @Inject constructor(
     val isSearchBarVisible = mutableStateOf(false)
 
     private var searchJob: Job? = null
+    private var gamesJob: Job? = null
 
     init {
         getGames()
     }
 
     private fun getGames() {
-        getGamesUseCase().onEach { result ->
+        gamesJob?.cancel()
+        gamesJob = getGamesUseCase().onEach { result ->
             when (result) {
                 is Resource.Success -> {
-                    _state.value = GamesState.Success(games = result.data ?: emptyList())
-                    games.addAll(result.data ?: emptyList())
+                    val loadedGames = result.data.orEmpty()
+                    games.clear()
+                    games.addAll(loadedGames)
+                    _state.value = GamesState.Success(games = loadedGames)
                 }
 
                 is Resource.Error -> {
