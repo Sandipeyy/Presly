@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Badge
@@ -100,8 +101,11 @@ fun SettingsDrawer(
             }
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(5.dp),
-                modifier = Modifier.weight(8f)
+                modifier = Modifier.weight(1f)
             ) {
+                item {
+                    DrawerSectionTitle("Preferences")
+                }
                 item {
                     SettingsItemCard(
                         title = stringResource(id = R.string.display),
@@ -120,14 +124,6 @@ fun SettingsDrawer(
                 }
                 item {
                     SettingsItemCard(
-                        title = stringResource(id = R.string.logs),
-                        icon = Icons.Outlined.BugReport
-                    ) {
-                        navigateToLogsScreen()
-                    }
-                }
-                item {
-                    SettingsItemCard(
                         title = stringResource(id = R.string.settings),
                         icon = Icons.Outlined.Settings
                     ) {
@@ -135,7 +131,21 @@ fun SettingsDrawer(
                     }
                 }
                 item {
-                    HorizontalDivider()
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                }
+                item {
+                    DrawerSectionTitle("Diagnostics")
+                }
+                item {
+                    SettingsItemCard(
+                        title = stringResource(id = R.string.logs),
+                        icon = Icons.Outlined.BugReport
+                    ) {
+                        navigateToLogsScreen()
+                    }
+                }
+                item {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 }
                 item {
                     Subtitle(
@@ -156,7 +166,6 @@ fun SettingsDrawer(
                         title = "Discord",
                         icon = ImageVector.vectorResource(id = R.drawable.ic_discord)
                     ) {
-                        //Discord Server Link
                         uriHandler.openUri(chips.first().url)
                     }
                 }
@@ -177,9 +186,25 @@ fun SettingsDrawer(
             }
             if (user != null) {
                 ProfileCardSmall(user = user) { navigateToProfile() }
+            } else {
+                SettingsItemCard(
+                    title = "Sign in to Discord",
+                    icon = Icons.Outlined.Person,
+                    onClick = navigateToProfile
+                )
             }
         }
     }
+}
+
+@Composable
+private fun DrawerSectionTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp)
+    )
 }
 
 @Composable
