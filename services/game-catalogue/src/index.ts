@@ -119,10 +119,10 @@ function toPreslyGames(results: Array<RawgGame | null>): PreslyGame[] {
     if (!game || typeof game !== "object") continue;
 
     const title = typeof game.name === "string"
-      ? game.name.trim().replace(/\s+/g, " ")
+      ? game.name.normalize("NFKC").trim().replace(/\s+/g, " ")
       : "";
     const platform = toPreslyPlatform(game.platforms);
-    const titleKey = title?.normalize("NFKC").toLowerCase();
+    const titleKey = title.toLowerCase();
 
     if (!title || !platform || !titleKey) continue;
 

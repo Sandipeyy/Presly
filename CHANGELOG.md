@@ -13,6 +13,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - Added tests for version comparison and gateway reconnect rules.
 
 ### Improved
+- Game titles are normalized consistently before duplicate detection, including Unicode compatibility characters and unusual spaces.
 - Duplicate game records now keep the best available RAWG artwork, preferring a primary image over an additional image without extra requests.
 - Game catalogue requests now report HTTP and decoding failures instead of treating them as an empty catalogue, and cancelled requests remain cancelled.
 - Retrying the game catalogue cancels the previous request and replaces results rather than duplicating entries.
@@ -43,6 +44,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 - App detection restarts in place and resets fallback state on each run.
 
 ### Fixed
+- Prevented distinct edition titles from being collapsed by the catalogue's duplicate matching.
 - Release builds no longer fall back to the debug signing key.
 - Version comparison handles multi-digit and prerelease versions.
 - Update checks use the latest release information.

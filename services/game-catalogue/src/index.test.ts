@@ -231,6 +231,49 @@ describe("game catalogue worker", () => {
   });
 
 
+  it("normalizes Unicode compatibility characters and spaces before deduplication", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+      {
+        name: "Ｆｉｎａｌ　Ｆａｎｔａｓｙ VII",
+        platforms: [{ platform: { slug: "xbox-series-x" } }],
+      },
+      {
+        name: "Final Fantasy VII",
+        platforms: [{ platform: { slug: "playstation-5" } }],
+      },
+    ]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    await expect(response.json()).resolves.toEqual([
+      {
+        label: "playstation-5",
+        link: null,
+        title: "Final Fantasy VII",
+      },
+    ]);
+  });
+
+  it("does not merge titles with distinct edition subtitles", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
+      {
+        name: "Example Game",
+        platforms: [{ platform: { slug: "playstation-5" } }],
+      },
+      {
+        name: "Example Game: Remastered",
+        platforms: [{ platform: { slug: "playstation-5" } }],
+      },
+    ]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await worker.fetch(request("/games"), env);
+    await expect(response.json()).resolves.toEqual([
+      { label: "playstation-5", link: null, title: "Example Game" },
+      { label: "playstation-5", link: null, title: "Example Game: Remastered" },
+    ]);
+  });
+
   it("uses additional RAWG artwork when the primary image is unavailable", async () => {
     const fetchMock = vi.fn().mockResolvedValue(rawgResponse([
       {
