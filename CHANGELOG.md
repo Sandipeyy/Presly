@@ -23,6 +23,7 @@ Notable changes to Presly are documented here. Unreleased work is grouped by the
 - Fixed Discord login token extraction for JSON-quoted and raw session values.
 - Fixed login loading indefinitely when Discord rejects a session or never confirms READY.
 - Fixed WebView navigation handling so the app route can finish loading before token extraction.
+- Fixed Discord session extraction racing the app startup by polling the original WebView session until the token is available.
 - Fixed media-session callback registration on background threads and stopped sending empty media activities.
 - Fixed release builds falling back to the debug signing key.
 - Fixed release-tag validation against the configured app version.

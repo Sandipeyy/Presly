@@ -1,34 +1,36 @@
 package com.sandip.presly.feature_profile.ui.component
 
 import android.annotation.SuppressLint
+import android.os.Handler
+import android.os.Looper
 import android.view.ViewGroup
-import android.webkit.JsResult
-import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.viewinterop.AndroidView
+import org.json.JSONTokener
 
-private val TOKEN_EXTRACTION_SCRIPT = """
+private const val SESSION_POLL_INTERVAL_MS = 500L
+private const val SESSION_POLL_ATTEMPTS = 60
+
+private const val READ_SESSION_SCRIPT = """
     (function() {
         try {
-            var token = window.localStorage.getItem('token');
-            if (!token) {
-                alert('');
-                return;
-            }
+            var value = window.localStorage.getItem('token');
+            if (!value) return null;
             try {
-                var parsed = JSON.parse(token);
-                if (typeof parsed === 'string') token = parsed;
+                var parsed = JSON.parse(value);
+                if (typeof parsed === 'string') value = parsed;
             } catch (_) {
-                // The stored value may already be a raw token.
+                // Discord may store the token as a raw string.
             }
-            alert(token);
+            return value || null;
         } catch (_) {
-            alert('');
+            return null;
         }
     })();
-""".trimIndent()
+"""
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -48,35 +50,52 @@ internal fun DiscordLoginWebView(onLoginCompleted: (String) -> Unit) {
                 settings.userAgentString = SAMSUNG_USER_AGENT
             }
 
-            var tokenExtractionStarted = false
-            webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView, url: String) {
-                    super.onPageFinished(view, url)
-                    val isDiscordApp = url.startsWith("https://discord.com/app")
-                    if (isDiscordApp && !tokenExtractionStarted) {
-                        tokenExtractionStarted = true
-                        view.evaluateJavascript(TOKEN_EXTRACTION_SCRIPT, null)
+            val handler = Handler(Looper.getMainLooper())
+            var attempts = 0
+            var extractionStarted = false
+            var loginDelivered = false
+
+            val readSession = object : Runnable {
+                override fun run() {
+                    if (!isAttachedToWindow || loginDelivered) return
+                    evaluateJavascript(READ_SESSION_SCRIPT) { result ->
+                        if (!isAttachedToWindow || loginDelivered) return@evaluateJavascript
+
+                        val token = runCatching {
+                            JSONTokener(result).nextValue() as? String
+                        }.getOrNull()
+
+                        if (!token.isNullOrBlank()) {
+                            loginDelivered = true
+                            onLoginCompleted(token)
+                        } else if (++attempts < SESSION_POLL_ATTEMPTS) {
+                            handler.postDelayed(this, SESSION_POLL_INTERVAL_MS)
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "Discord session could not be read. Please finish signing in and try again.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 }
             }
 
-            webChromeClient = object : WebChromeClient() {
-                override fun onJsAlert(
-                    view: WebView,
-                    url: String,
-                    message: String,
-                    result: JsResult
-                ): Boolean {
-                    result.confirm()
-                    if (message.isNotBlank()) onLoginCompleted(message)
-                    else android.widget.Toast.makeText(
-                        view.context,
-                        "Could not read the Discord login session. Please sign in again.",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                    return true
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    val uri = runCatching { android.net.Uri.parse(url) }.getOrNull()
+                    val isDiscordApp = uri?.host == "discord.com" &&
+                        (uri.path == "/app" || uri.path?.startsWith("/channels/") == true)
+
+                    if (isDiscordApp && !extractionStarted && !loginDelivered) {
+                        extractionStarted = true
+                        attempts = 0
+                        handler.post(readSession)
+                    }
                 }
             }
+
             loadUrl("https://discord.com/login")
         }
     })
