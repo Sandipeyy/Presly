@@ -371,6 +371,14 @@ private fun RpcTextFieldsColumn(
             }
 
             item {
+                Text(
+                    text = "Timing",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 4.dp)
+                )
+            }
+
+            item {
                 RpcField(
                     value = timestampsStart,
                     label = R.string.activity_start_timestamps,
@@ -434,6 +442,14 @@ private fun RpcTextFieldsColumn(
                     }) {
                     onEvent(UiEvent.SetFieldsFromConfig(uiState.rpcConfig.copy(timestampsStop = it)))
                 }
+            }
+
+            item {
+                Text(
+                    text = "Activity options",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 4.dp)
+                )
             }
 
             val iconStatus = if (uiState.activityTypeIsExpanded)
@@ -528,6 +544,14 @@ private fun RpcTextFieldsColumn(
             }
 
             item {
+                Text(
+                    text = "Buttons",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 4.dp)
+                )
+            }
+
+            item {
                 RpcField(
                     value = button1, label = R.string.activity_button1_text,
                     isError = button1.length >= MAX_ALLOWED_CHARACTER_LENGTH,
@@ -573,6 +597,14 @@ private fun RpcTextFieldsColumn(
                     }
                 }
             }
+            item {
+                Text(
+                    text = "Artwork",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 4.dp)
+                )
+            }
+
             item {
                 var openPickerDialog by remember {
                     mutableStateOf(false)
@@ -663,6 +695,14 @@ private fun RpcTextFieldsColumn(
                     }
                 }
             }
+            item {
+                Text(
+                    text = "Activity type",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 4.dp)
+                )
+            }
+
             val icon = if (uiState.activityTypeIsExpanded)
                 Icons.Default.KeyboardArrowUp
             else
