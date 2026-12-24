@@ -5,13 +5,10 @@ interface Env {
 interface RawgPlatform {
   platform?: {
     slug?: string;
-    name?: string;
   };
 }
 
 interface RawgGame {
-  id: number;
-  slug?: string;
   name?: string;
   background_image?: string | null;
   platforms?: RawgPlatform[] | null;
@@ -30,8 +27,8 @@ interface PreslyGame {
 const CACHE_TTL_SECONDS = 6 * 60 * 60;
 const PAGE_SIZE = 40;
 
-// A single entry is returned for each title because the current Android model
-// identifies a selected game by title rather than by a game/platform pair.
+// Presly currently selects games by title, so the catalogue must not return
+// multiple entries with the same normalized title.
 const PLATFORM_PRIORITY: Record<string, number> = {
   "playstation-5": 1,
   "xbox-series-x": 2,
@@ -60,21 +57,32 @@ function toPreslyLabel(platforms: RawgPlatform[] | null | undefined): string | n
   return selected;
 }
 
-function toPreslyGames(results: RawgGame[] | undefined): PreslyGame[] {
-  const seen = new Set<string>();
+function toArtworkUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function toPreslyGames(results: RawgGame[]): PreslyGame[] {
+  const seenTitles = new Set<string>();
   const games: PreslyGame[] = [];
 
-  for (const game of results ?? []) {
-    const title = game.name?.trim();
+  for (const game of results) {
+    const title = game.name?.trim().replace(/\\s+/g, " ");
     const label = toPreslyLabel(game.platforms);
-    const identity = game.slug || title?.toLowerCase();
+    const titleKey = title?.normalize("NFKC").toLowerCase();
 
-    if (!title || !label || !identity || seen.has(identity)) continue;
-    seen.add(identity);
+    if (!title || !label || !titleKey || seenTitles.has(titleKey)) continue;
+    seenTitles.add(titleKey);
 
     games.push({
       label,
-      link: game.background_image ?? null,
+      link: toArtworkUrl(game.background_image),
       title,
     });
   }
@@ -139,6 +147,10 @@ export default {
       }
 
       const payload = (await upstream.json()) as RawgResponse;
+      if (!Array.isArray(payload.results)) {
+        return json({ error: "Game catalogue provider returned an invalid response" }, 502);
+      }
+
       const games = toPreslyGames(payload.results);
       const response = json(games, 200, {
         "Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}, s-maxage=${CACHE_TTL_SECONDS}`,
