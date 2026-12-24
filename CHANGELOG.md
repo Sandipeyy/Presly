@@ -5,6 +5,7 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 ## Unreleased
 
 ### Added
+- Added a root API endpoint with service status, provider, and route information.
 - Added a clickable RAWG attribution to the console game catalogue screen in preparation for the new data source.
 - Added an update prompt and notification when a newer release is available.
 - Added a Cloudflare Worker for the console game catalogue, using RAWG as its planned data source.
@@ -45,5 +46,5 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ### Notes
 - Current app version: 1.0 (version code 1).
-- The RAWG catalogue Worker is not deployed yet; the app still uses its existing game API.
+- The RAWG catalogue Worker is deployed and `/games` has been verified; the Android app still uses its existing game API pending the separate URL switch.
 - Worker and Android build tests have not been run in this environment.
