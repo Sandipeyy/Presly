@@ -110,7 +110,10 @@
         <service
             android:name="com.sandip.presly.feature_rpc_base.services.CustomRpcService"
             android:foregroundServiceType="specialUse"
-            android:exported="false" >
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Maintains a user-started Discord Rich Presence connection for the configured activity." />
         </service>
 
         <service
