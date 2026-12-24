@@ -4,6 +4,7 @@ A small Cloudflare Worker that supplies the console game list used by Presly.
 
 ## Routes
 
+- `GET /` — API name, status, provider, and available routes.
 - `GET /health` — basic deployment check.
 - `GET /games` — returns the existing Android response shape:
 
@@ -23,7 +24,7 @@ The worker keeps the Android response shape unchanged. It returns one supported 
 
 Game metadata and artwork URLs come from the RAWG API. The API key is a Cloudflare Worker secret; it must never be added to the Android app or committed to this repository.
 
-The console catalogue screen includes a clickable RAWG attribution link. Keep it visible whenever RAWG data or artwork is used. The app's games endpoint remains on its existing provider until this Worker has been deployed and verified. Review RAWG's current API terms before deployment:
+The console catalogue screen includes a clickable RAWG attribution link. Keep it visible whenever RAWG data or artwork is used. The Worker is deployed at `https://presly.977senpai.workers.dev`, and its `/games` endpoint has been verified to return game records. The Android app still uses its existing game API until its games-only base URL is switched and verified. Review RAWG's current API terms before public use:
 
 - https://rawg.io/apidocs
 - https://rawg.io/tos_api
