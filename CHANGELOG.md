@@ -4,6 +4,9 @@ Changes worth mentioning are listed here. Entries stay under Unreleased until th
 
 ## Unreleased
 
+
+### Fixed
+- Corrected the custom RPC screen's list item structure to resolve the debug build compilation error.
 ### Changed
 - Bumped the app version to 1.1 (version code 2) for the next release.
 

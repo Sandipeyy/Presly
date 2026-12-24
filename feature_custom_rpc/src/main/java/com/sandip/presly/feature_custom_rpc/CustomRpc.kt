@@ -250,10 +250,11 @@ private fun RpcTextFieldsColumn(
                     false -> context.stopService(Intent(context, CustomRpcService::class.java))
                 }
             }
+        }
 
-            item {
-                Text(
-                    text = "Live preview",
+        item {
+            Text(
+                text = "Live preview",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp)
                 )
@@ -282,7 +283,6 @@ private fun RpcTextFieldsColumn(
                     modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp)
                 )
             }
-        }
         with(uiState.rpcConfig) {
             item {
                 RpcField(
